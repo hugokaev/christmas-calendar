@@ -11,6 +11,7 @@
 //
 // The questions live in QUESTIONS below — swap the text for the real ones.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import './Day04.css'
 
 const COMPANY = 'Gabgab Inc.'
@@ -751,6 +752,9 @@ export default function Day04() {
   return (
     <div className="day04">
       <header className="day04__top">
+        <Link className="day04__back" to="/">
+          ← Calendar
+        </Link>
         <span className="day04__logo">{COMPANY}</span>
       </header>
 

@@ -19,7 +19,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 24px 16px 64px; /* room for the back arrow */
+  padding: 14px 24px;
   background: #fff;
   border-bottom: 1px solid var(--day04-line);
 }
@@ -656,4 +656,25 @@
     margin: 20px 16px 0;
     padding: 22px 20px 24px;
   }
+}
+
+/* Back to the calendar. It replaces the site's small corner arrow here. */
+.day04__back {
+  padding: 8px 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--day04-brand);
+  text-decoration: none;
+  border: 1.5px solid var(--day04-line);
+  border-radius: 8px;
+}
+
+.day04__back:hover,
+.day04__back:focus-visible {
+  border-color: var(--day04-brand);
+  background: #f2f5fd;
+}
+
+body:has(.day04) .backarrow {
+  display: none;
 }
