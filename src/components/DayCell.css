@@ -86,6 +86,29 @@
 }
 
 /*
+  A spoiler picture (BLUR_UNTIL_OPEN in src/boxArt.js) on a locked day:
+  blurred on its own layer, scaled up a touch so the soft edges stay
+  hidden, with the number sharp on top.
+*/
+.day--blurred {
+  overflow: hidden;
+  background: #3a3a3a;
+}
+
+.day__art {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  filter: blur(12px) saturate(0.9);
+  transform: scale(1.5);
+}
+
+.day--blurred .day__number {
+  position: relative;
+}
+
+/*
   Every tile grows a little under the mouse (or when tabbed to),
   and rises above its neighbours while it does.
 */

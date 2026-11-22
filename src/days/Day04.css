@@ -1,0 +1,659 @@
+/* Day 4 — a deadpan corporate careers portal. */
+.day04 {
+  --day04-ink: #1d2433;
+  --day04-muted: #5d6678;
+  --day04-line: #dfe3ea;
+  --day04-brand: #1f4fd1;
+  --day04-good: #19a35b;
+  --day04-bad: #d23c3c;
+  min-height: 100vh;
+  /* The job centre's brick wall and green sign, kept crisp as it scales. */
+  background: #8c0f3a url('../assets/day04-bg.png') center / cover fixed;
+  image-rendering: pixelated;
+  color: var(--day04-ink);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  padding-bottom: 48px;
+}
+
+.day04__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px 16px 64px; /* room for the back arrow */
+  background: #fff;
+  border-bottom: 1px solid var(--day04-line);
+}
+
+.day04__logo {
+  font-weight: 700;
+  color: var(--day04-brand);
+}
+
+.day04__portal {
+  font-size: 0.875rem;
+  color: var(--day04-muted);
+}
+
+.day04__card {
+  max-width: 36rem;
+  margin: 48px auto 0;
+  background: #fff;
+  border: 1px solid var(--day04-line);
+  border-radius: 12px;
+  padding: 28px 32px 32px;
+  box-shadow: 0 8px 24px rgba(29, 36, 51, 0.06);
+}
+
+.day04__role {
+  margin: 0 0 12px;
+  font-size: 0.8125rem;
+  color: var(--day04-muted);
+}
+
+.day04__progress {
+  height: 6px;
+  background: var(--day04-line);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+
+.day04__progress > div {
+  height: 100%;
+  background: var(--day04-brand);
+  transition: width 0.4s ease;
+}
+
+.day04__step {
+  animation: day04-in 0.3s ease;
+}
+
+@keyframes day04-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.day04__step h1,
+.day04__step h2 {
+  margin: 0 0 14px;
+  line-height: 1.3;
+}
+
+.day04__step h1 {
+  font-size: 1.6rem;
+}
+
+.day04__step h2 {
+  font-size: 1.25rem;
+}
+
+.day04__step p {
+  line-height: 1.55;
+  color: #3a4255;
+}
+
+.day04__small {
+  font-size: 0.8125rem;
+  color: var(--day04-muted) !important;
+}
+
+.day04__eyebrow {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--day04-brand) !important;
+}
+
+.day04__btn {
+  margin-top: 8px;
+  padding: 12px 28px;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--day04-brand);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.day04__btn:hover {
+  background: #183fa8;
+}
+
+.day04__options {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.day04__option {
+  padding: 14px 18px;
+  font: inherit;
+  text-align: left;
+  color: var(--day04-ink);
+  background: #fff;
+  border: 1.5px solid var(--day04-line);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.day04__option:hover,
+.day04__option:focus-visible {
+  border-color: var(--day04-brand);
+  background: #f2f5fd;
+}
+
+/* ── the game ── */
+.day04__game {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.day04__gamebar {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--day04-muted);
+}
+
+.day04__dial {
+  width: min(300px, 75vw);
+  aspect-ratio: 1 / 1;
+  margin: 16px 0 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 50%;
+}
+
+.day04__dial svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.day04__ring {
+  fill: none;
+  stroke: #e6e9ef;
+  stroke-width: 22;
+}
+
+.day04__target {
+  fill: none;
+  stroke: var(--day04-good);
+  stroke-width: 22;
+}
+
+.day04__needle {
+  stroke: var(--day04-ink);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.day04__hub {
+  fill: #fff;
+  stroke: var(--day04-line);
+  stroke-width: 2;
+}
+
+.day04__count {
+  font-size: 26px;
+  font-weight: 700;
+  fill: var(--day04-ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* Tells: what the dial is about to do. */
+.day04__needle--fast {
+  stroke: #ff5a1f; /* running hot: about to rush */
+  stroke-width: 8;
+  filter: drop-shadow(0 0 4px rgba(255, 90, 31, 0.8));
+}
+
+.day04__needle--slow {
+  stroke: #9aa3b2; /* sulking: about to dawdle */
+  stroke-dasharray: 6 4;
+}
+
+.day04__needle--flip {
+  stroke: #ffb000;
+  stroke-width: 11;
+  filter: drop-shadow(0 0 6px rgba(255, 176, 0, 0.95));
+  animation: day04-blink 0.1s steps(2) infinite;
+}
+
+.day04__needle--lunge {
+  stroke: var(--day04-bad);
+  stroke-width: 11;
+  filter: drop-shadow(0 0 6px rgba(210, 60, 60, 0.95));
+  animation: day04-blink 0.08s steps(2) infinite;
+}
+
+/* The hub lights up in the same colour as the warning. */
+.day04__dial--flip .day04__hub {
+  fill: #fff4d6;
+  stroke: #ffb000;
+  stroke-width: 4;
+}
+
+.day04__dial--lunge .day04__hub {
+  fill: #fde2e2;
+  stroke: var(--day04-bad);
+  stroke-width: 4;
+}
+
+.day04__target--blink {
+  filter: drop-shadow(0 0 6px rgba(25, 163, 91, 0.9));
+  animation: day04-blink 0.07s steps(2) infinite;
+}
+
+/* Where the zone is about to jump to. */
+.day04__ghost {
+  fill: none;
+  stroke: var(--day04-good);
+  stroke-width: 26;
+  opacity: 0.6;
+  stroke-dasharray: 5 3;
+  filter: drop-shadow(0 0 5px rgba(25, 163, 91, 0.8));
+}
+
+@keyframes day04-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+.day04__dial--miss .day04__ring {
+  stroke: #f5c9c9;
+}
+
+.day04__dial--miss .day04__needle {
+  stroke: var(--day04-bad);
+}
+
+.day04__gamehint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--day04-muted) !important;
+}
+
+/* Attempt counter and retry, along the bottom of the card. */
+.day04__attempts {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--day04-line);
+  font-size: 0.875rem;
+  color: var(--day04-muted);
+}
+
+.day04__attempts strong {
+  color: var(--day04-ink);
+}
+
+.day04__retry {
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--day04-brand);
+  background: #fff;
+  border: 1.5px solid var(--day04-brand);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.day04__retry:hover {
+  background: #f2f5fd;
+}
+
+/* Game over: the dial stays put, with what to do next underneath. */
+.day04__over {
+  margin-top: 16px;
+  text-align: center;
+  animation: day04-in 0.3s ease;
+}
+
+.day04__over p {
+  margin: 0 0 12px;
+}
+
+.day04__overbtns {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.day04__overbtns .day04__btn,
+.day04__overbtns .day04__retry {
+  margin-top: 0;
+  padding: 12px 22px;
+}
+
+/* The "AI" thinking. */
+.day04__scoring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 12px 0 4px;
+}
+
+.day04__spinner {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 18px;
+  border: 4px solid var(--day04-line);
+  border-top-color: var(--day04-brand);
+  border-radius: 50%;
+  animation: day04-spin 0.8s linear infinite;
+}
+
+@keyframes day04-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.day04__scoremsg {
+  min-height: 3em;
+  margin: 4px 0 8px;
+  font-weight: 600;
+  color: var(--day04-ink) !important;
+  animation: day04-in 0.3s ease;
+}
+
+.day04__progress--ai {
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.day04__progress--ai > div {
+  transition: width 0.2s linear;
+}
+
+/* The offer. */
+.day04__score {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 4px 0 12px;
+}
+
+.day04__score span {
+  font-size: 3rem;
+  font-weight: 800;
+  color: var(--day04-brand);
+  line-height: 1;
+}
+
+.day04__score small {
+  color: var(--day04-muted);
+}
+
+.day04__bill {
+  width: 100%;
+  margin: 16px 0 20px;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.day04__bill td {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--day04-line);
+}
+
+.day04__bill td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.day04__bill tfoot td {
+  border-bottom: 0;
+  border-top: 2px solid var(--day04-ink);
+  font-weight: 700;
+  font-size: 1.0625rem;
+}
+
+/* Review finished. */
+.day04__tick {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--day04-good);
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 800;
+  animation: day04-pop 0.35s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+
+.day04__btn--big {
+  margin-top: 18px;
+  padding: 14px 36px;
+  font-size: 1.0625rem;
+  animation: day04-in 0.3s ease, day04-glow 1.4s ease-in-out 0.3s infinite;
+}
+
+@keyframes day04-glow {
+  50% {
+    box-shadow: 0 0 0 8px rgba(31, 79, 209, 0.18);
+  }
+}
+
+/* The push-up counter. */
+.day04__results {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: 8px;
+}
+
+.day04__bignum-wrap {
+  position: relative;
+  margin: 4px 0 12px;
+}
+
+.day04__bignum {
+  display: inline-block;
+  min-width: 2ch;
+  font-size: clamp(4.5rem, 18vw, 7rem);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--day04-ink);
+  animation: day04-pop 0.4s cubic-bezier(0.2, 1.8, 0.4, 1);
+  transition: color 0.3s, text-shadow 0.3s;
+}
+
+/* Climbing: red and shaking a little. */
+.day04__results--counting .day04__bignum {
+  color: var(--day04-bad);
+  animation: day04-pop 0.4s cubic-bezier(0.2, 1.8, 0.4, 1), day04-shake 0.12s linear infinite;
+}
+
+.day04__results--done .day04__bignum {
+  color: var(--day04-good);
+  text-shadow: 0 0 24px rgba(25, 163, 91, 0.45);
+  animation: day04-pop 0.6s cubic-bezier(0.2, 2.2, 0.4, 1);
+}
+
+@keyframes day04-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes day04-shake {
+  25% {
+    translate: 1px -1px;
+  }
+  75% {
+    translate: -1px 1px;
+  }
+}
+
+/* A deduction landing: the number gets knocked back… */
+.day04__knock {
+  display: inline-block;
+  animation: day04-knock 0.32s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes day04-knock {
+  0% {
+    transform: none;
+  }
+  20% {
+    transform: translate(10px, -6px) rotate(8deg) scale(0.88, 1.08);
+  }
+  50% {
+    transform: translate(-5px, 2px) rotate(-4deg) scale(1.06, 0.95);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* …and a "−X" chunk breaks off and tumbles away. */
+.day04__chunk {
+  position: absolute;
+  right: -0.6em;
+  top: 0.1em;
+  font-size: clamp(2rem, 8vw, 3rem);
+  font-weight: 900;
+  color: var(--day04-bad);
+  pointer-events: none;
+  white-space: nowrap;
+  animation: day04-fall 1.2s cubic-bezier(0.35, 0, 0.8, 0.6) forwards;
+}
+
+@keyframes day04-fall {
+  0% {
+    transform: translate(0, 0) rotate(0) scale(1.4);
+    opacity: 1;
+  }
+  15% {
+    transform: translate(calc(var(--drift) * 0.3), -24px) rotate(-10deg) scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift), 180px) rotate(40deg) scale(0.9);
+    opacity: 0;
+  }
+}
+
+/* Sparks flying out of the number. */
+.day04__burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+}
+
+.day04__burst i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 2px;
+  animation: day04-spark 1s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+}
+
+@keyframes day04-spark {
+  from {
+    transform: translate(-50%, -50%) rotate(0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 30px)) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+
+.day04__deductions {
+  list-style: none;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.day04__deduction {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: #eaf8f0;
+  color: #146c3e;
+  font-weight: 600;
+  animation: day04-slide 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.day04__deduction strong {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes day04-slide {
+  from {
+    opacity: 0;
+    transform: translateX(40px) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day04__results--counting .day04__bignum {
+    animation: none;
+  }
+}
+
+/* The last round: the dial trembles with ambition. */
+.day04__dial--unhinged svg {
+  animation: day04-tremble 0.18s linear infinite;
+}
+
+@keyframes day04-tremble {
+  25% {
+    transform: translate(1px, -1px) rotate(0.6deg);
+  }
+  50% {
+    transform: translate(-1px, 1px) rotate(-0.4deg);
+  }
+  75% {
+    transform: translate(1px, 1px) rotate(0.3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day04__dial--unhinged svg {
+    animation: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .day04__card {
+    margin: 20px 16px 0;
+    padding: 22px 20px 24px;
+  }
+}
