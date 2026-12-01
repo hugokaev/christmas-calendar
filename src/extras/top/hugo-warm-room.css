@@ -1,0 +1,143 @@
+/* A warm room for the calendar to sit in.
+   Everything is scoped to body:has(.hugo-warmroom), which is only
+   true on the main calendar page — the editor and the day pages keep
+   the plain white they already had. */
+
+.hugo-warmroom {
+  display: none;
+}
+
+body:has(.hugo-warmroom) {
+  /*
+    Four layers, top to bottom: wrapping-paper flakes and holly, a
+    woven texture going both ways like felt, a vignette to close the
+    room in, and the red itself with the light coming from above as if
+    there were a fire out of shot.
+
+    The tile is an inline SVG. It deliberately contains no "#", since
+    a raw hash inside url() ends the URL early.
+  */
+  background-image:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'><g stroke='white' stroke-opacity='0.13' stroke-width='2' stroke-linecap='round'><path d='M35 21v28M21 35h28M25 25l20 20M45 25l-20 20'/><path d='M105 91v28M91 105h28M95 95l20 20M115 95l-20 20'/></g><g fill='white' fill-opacity='0.09'><circle cx='105' cy='35' r='3.2'/><circle cx='35' cy='105' r='3.2'/><circle cx='70' cy='70' r='2'/><circle cx='0' cy='70' r='2'/><circle cx='140' cy='70' r='2'/><circle cx='70' cy='0' r='2'/><circle cx='70' cy='140' r='2'/></g><g fill='rgb(120,190,130)' fill-opacity='0.1'><ellipse cx='63' cy='28' rx='7' ry='3.4' transform='rotate(-24 63 28)'/><ellipse cx='77' cy='33' rx='7' ry='3.4' transform='rotate(24 77 33)'/><ellipse cx='133' cy='98' rx='7' ry='3.4' transform='rotate(-24 133 98)'/></g><g fill='rgb(235,120,110)' fill-opacity='0.16'><circle cx='70' cy='33' r='2.4'/><circle cx='126' cy='104' r='2.4'/></g><g fill='rgb(255,214,120)' fill-opacity='0.14'><path d='M18 72l2.4 5.6 6 .5-4.6 4 1.4 5.9-5.2-3.2-5.2 3.2 1.4-5.9-4.6-4 6-.5z'/><path d='M112 20l2 4.6 5 .4-3.8 3.3 1.2 4.9-4.4-2.7-4.4 2.7 1.2-4.9-3.8-3.3 5-.4z'/></g></svg>"),
+    repeating-linear-gradient(118deg, rgba(255, 236, 214, 0.035) 0 9px, rgba(0, 0, 0, 0) 9px 54px),
+    repeating-linear-gradient(45deg, rgba(255, 236, 214, 0.028) 0 2px, rgba(0, 0, 0, 0) 2px 7px),
+    repeating-linear-gradient(-45deg, rgba(60, 8, 8, 0.05) 0 2px, rgba(0, 0, 0, 0) 2px 7px),
+    radial-gradient(125% 100% at 50% 42%, rgba(0, 0, 0, 0) 52%, rgba(44, 7, 7, 0.6) 100%),
+    radial-gradient(135% 95% at 50% -12%,
+      rgb(196, 86, 73) 0%,
+      rgb(158, 49, 40) 30%,
+      rgb(122, 32, 27) 56%,
+      rgb(86, 20, 19) 80%,
+      rgb(58, 13, 12) 100%);
+  background-size: 140px 140px, auto, auto, auto, auto, auto;
+  /* scrolls with the page: this is a wall you move down, not a
+     backdrop you are stuck in front of */
+  background-attachment: scroll;
+  color: #fdeedd;
+}
+
+/* The month, and the bar of links, lifted off the red. */
+body:has(.hugo-warmroom) .calendar__title {
+  color: #fff3e4;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+}
+
+body:has(.hugo-warmroom) .topbar,
+body:has(.hugo-warmroom) .topbar a,
+body:has(.hugo-warmroom) .topbar__who {
+  color: #fdeedd;
+}
+
+body:has(.hugo-warmroom) .topbar__button {
+  color: #fdeedd;
+  border-color: rgba(253, 238, 221, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+body:has(.hugo-warmroom) .topbar__button:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* The dashed trail was drawn in black, which disappears on this. */
+body:has(.hugo-warmroom) .trail__path {
+  stroke: rgba(255, 226, 198, 0.55);
+}
+
+/* Days that have not unlocked are outlines, so they need lifting too.
+   Days that have unlocked are white boxes and look after themselves. */
+body:has(.hugo-warmroom) .day--locked {
+  border-color: rgba(255, 228, 201, 0.42);
+  background: rgba(255, 236, 214, 0.05);
+}
+
+body:has(.hugo-warmroom) .day--locked .day__number {
+  color: rgba(255, 233, 210, 0.62);
+}
+
+/* ── a string of lights along the wall ──────────────────────────── */
+/*
+  Fixed, and behind the page content at z-index -1 — the same trick
+  Gabriel's snow uses, which works because .page is its own layer.
+*/
+
+.hugo-lights {
+  /* absolute with no positioned ancestor, so these are document
+     coordinates and the strings scroll away with everything else */
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 80px;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.hugo-lights svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.hugo-lights__wire {
+  fill: none;
+  stroke: rgba(30, 6, 6, 0.55);
+  stroke-width: 2.5;
+}
+
+.hugo-lights__bulb {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hugo-twinkle 3.4s ease-in-out infinite;
+  filter: drop-shadow(0 0 7px rgba(255, 220, 160, 0.55));
+}
+
+@keyframes hugo-twinkle {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+
+/* ── the fire that is just out of shot ──────────────────────────── */
+
+.hugo-fire {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 900px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(75% 50% at 50% 104%, rgba(255, 170, 90, 0.3) 0%, rgba(255, 140, 70, 0) 72%);
+  animation: hugo-flicker 7s ease-in-out infinite;
+}
+
+@keyframes hugo-flicker {
+  0%, 100% { opacity: 0.75; }
+  38%      { opacity: 1; }
+  64%      { opacity: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hugo-lights__bulb,
+  .hugo-fire { animation: none; }
+}
