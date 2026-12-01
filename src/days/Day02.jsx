@@ -24,6 +24,7 @@ import { useEffect, useRef, useState } from 'react'
 import top from '../assets/day02-top.png'
 import curtainLeft from '../assets/day02-curtain-left.png'
 import curtainRight from '../assets/day02-curtain-right.png'
+import room from '../assets/day02-room.png'
 import floor from '../assets/day02-floor.png'
 import './Day02.css'
 
@@ -122,7 +123,7 @@ export default function Day02({ secret }) {
   return (
     <div className="day02">
       <div className="day02__stage">
-        <div className="day02__screen">
+        <div className="day02__screen" style={{ backgroundImage: `url(${room})` }}>
           {!videoUrl && <p className="day02__empty">No video yet</p>}
           {videoUrl && ytId && revealed && (
             <iframe

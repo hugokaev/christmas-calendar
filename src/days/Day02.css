@@ -54,14 +54,18 @@
   pointer-events: none;
 }
 
-/* What is behind the curtains: rows 12 to 58. */
+/*
+  What is behind the curtains: rows 12 to 58. The picture is a plain grey
+  room (back wall, two side walls a shade darker, and floor), 64 × 47, with the video in front of it.
+*/
 .day02__screen {
   position: absolute;
   left: 0;
   width: 100%;
   top: 18.75%; /* 12 / 64 */
   height: 73.4375%; /* 47 / 64 */
-  background: #171717;
+  background: #171717 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
   display: flex;
   align-items: center;
   justify-content: center;
