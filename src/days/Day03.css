@@ -1,0 +1,622 @@
+/* Day 3 only. Every class is prefixed day03__ so nothing here can
+   reach Gabriel's days or my other ones. */
+
+.day03 {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #120a0a;
+  color: #fff6e6;
+  font-family: 'Arial Black', 'Arial Bold', Arial, system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body:has(.day03) .backarrow {
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+body:has(.day03) .backarrow:hover,
+body:has(.day03) .backarrow:focus-visible {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* ── the room ────────────────────────────────────────────────────── */
+/*
+  The photograph sits in a frame of exactly its own shape, scaled to
+  fit. Everything you can click is positioned inside that frame as a
+  percentage, so a chair stays a chair whatever the window is doing —
+  with background-size: cover the hotspots slid off the furniture.
+*/
+
+.day03__stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.day03__frame {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1400 / 929;
+  background-size: 100% 100%;
+  background-position: center;
+  /* the photograph is a 2001 digital camera job, so it is helped by
+     being pushed a little */
+  filter: saturate(1.15) contrast(1.08) brightness(1.08);
+}
+
+.day03__dim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 40%, rgba(0, 0, 0, 0) 40%, rgba(10, 4, 4, 0.72) 100%),
+    linear-gradient(180deg, rgba(10, 4, 4, 0.35) 0%, rgba(10, 4, 4, 0) 25%, rgba(10, 4, 4, 0.55) 100%);
+}
+
+/* ── the places you can look ─────────────────────────────────────── */
+
+/* On a phone there is no hover to hunt with, so everything you can
+   click says so: a ring, and a tag in the corner of it. */
+.day03__spot {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: rgba(255, 215, 120, 0.05);
+  box-shadow: inset 0 0 0 2px rgba(255, 215, 120, 0.28);
+  cursor: pointer;
+  transition: background 140ms ease, box-shadow 140ms ease;
+}
+
+.day03__spot:hover,
+.day03__spot:focus-visible {
+  background: rgba(255, 215, 120, 0.18);
+  box-shadow: inset 0 0 0 3px rgba(255, 215, 120, 0.85);
+  outline: none;
+}
+
+.day03__spottag {
+  display: grid;
+  place-items: center;
+  width: clamp(22px, 3vw, 30px);
+  height: clamp(22px, 3vw, 30px);
+  font-size: clamp(0.5625rem, 1.5vw, 0.75rem);
+  color: #1a1206;
+  background: rgba(255, 212, 94, 0.9);
+  box-shadow: 0 0 0 2px rgba(26, 18, 6, 0.8);
+}
+
+/* the three that are actually broken get a louder tag */
+.day03__spot--task .day03__spottag {
+  background: #ffd45e;
+  animation: day03-ping 1.6s ease-in-out infinite;
+}
+
+@keyframes day03-ping {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(26, 18, 6, 0.8), 0 0 0 0 rgba(255, 212, 94, 0.6); }
+  60%      { box-shadow: 0 0 0 2px rgba(26, 18, 6, 0.8), 0 0 0 12px rgba(255, 212, 94, 0); }
+}
+
+.day03__spot--done {
+  cursor: default;
+  background: rgba(120, 255, 170, 0.08);
+  box-shadow: inset 0 0 0 2px rgba(120, 255, 170, 0.4);
+}
+
+.day03__spot--done .day03__spottag {
+  background: #8dffb0;
+  animation: none;
+}
+
+/* ── DJ Khaled ───────────────────────────────────────────────────── */
+/*
+  Two pictures: the whole of him, and his head. The head rests on his
+  shoulders and jumps straight up and down while he speaks, which is
+  how South Park does Canadians.
+*/
+
+.day03__khaled {
+  position: absolute;
+  z-index: 3;
+  right: clamp(-28px, -2vw, 0px);
+  bottom: 0;
+  width: clamp(190px, 26vw, 330px);
+  pointer-events: none;
+  filter: drop-shadow(-12px 0 26px rgba(0, 0, 0, 0.6));
+  animation: day03-breathe 4.5s ease-in-out infinite;
+}
+
+.day03__body {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.day03__head {
+  position: absolute;
+  /* sat down onto his collar, so the two read as one man */
+  left: 36.6%;
+  top: -8.7%;
+  width: 26.5%;
+  height: auto;
+}
+
+.day03__khaled--talking .day03__head {
+  /* steps(2) so it snaps up and drops back rather than easing: the
+     whole joke is that it is a cut-out being bounced */
+  animation: day03-jump 200ms steps(2, end) infinite;
+}
+
+@keyframes day03-jump {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-13%); }
+}
+
+@keyframes day03-breathe {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-5px); }
+}
+
+/* ── what he says ────────────────────────────────────────────────── */
+
+.day03__says {
+  position: absolute;
+  z-index: 5;
+  right: clamp(170px, 24vw, 320px);
+  /* sits well above the keys bar, which is the only other thing down
+     this end of the screen */
+  bottom: clamp(104px, 24vh, 250px);
+  margin: 0;
+  width: min(460px, 54vw);
+  padding: 18px 20px;
+  /* not Arial Black: the heavy face is hard going at speech-bubble
+     size, and these lines are long */
+  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(0.875rem, 1.8vw, 1.125rem);
+  line-height: 1.55;
+  letter-spacing: 0.01em;
+  color: #16100a;
+  background: #ffe08a;
+  box-shadow: 0 0 0 4px #1a1206, 10px 12px 0 rgba(0, 0, 0, 0.45);
+  animation: day03-pop 160ms ease-out both;
+}
+
+/* the little tail, pointing at him */
+.day03__says::after {
+  content: '';
+  position: absolute;
+  right: -22px;
+  bottom: 18px;
+  border: 11px solid transparent;
+  border-left-color: #ffe08a;
+  filter: drop-shadow(4px 0 0 #1a1206);
+}
+
+@keyframes day03-pop {
+  0%   { opacity: 0; transform: translateY(8px) scale(0.96); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ── the keys you have, and the door ─────────────────────────────── */
+
+.day03__keys {
+  position: absolute;
+  z-index: 4;
+  /* the bubble is z-index 5 and sits above this */
+  left: clamp(12px, 3vw, 34px);
+  bottom: clamp(12px, 3vh, 30px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.day03__key {
+  display: grid;
+  place-items: center;
+  width: clamp(38px, 6vw, 54px);
+  height: clamp(38px, 6vw, 54px);
+  font-size: clamp(1rem, 2.6vw, 1.5rem);
+  color: rgba(255, 246, 230, 0.35);
+  background: rgba(16, 8, 8, 0.7);
+  box-shadow: inset 0 0 0 3px rgba(255, 215, 120, 0.35);
+}
+
+.day03__key--got {
+  color: #1a1206;
+  background: #ffd45e;
+  box-shadow: inset 0 0 0 3px #fff2c4, 0 6px 0 rgba(0, 0, 0, 0.4);
+}
+
+.day03__door,
+.day03__go,
+.day03__clear {
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  border: 0;
+  padding: 13px 20px;
+  font-size: clamp(0.75rem, 2.2vw, 1rem);
+  color: #1a1206;
+  background: #ffd45e;
+  box-shadow: 0 0 0 4px #1a1206, 0 8px 0 rgba(0, 0, 0, 0.45);
+  transition: transform 90ms ease, box-shadow 90ms ease;
+}
+
+.day03__door { margin-left: 8px; }
+
+.day03__door:hover,
+.day03__go:hover,
+.day03__clear:hover { transform: translateY(-2px); box-shadow: 0 0 0 4px #1a1206, 0 10px 0 rgba(0, 0, 0, 0.45); }
+
+.day03__door:active,
+.day03__go:active,
+.day03__clear:active { transform: translateY(3px); box-shadow: 0 0 0 4px #1a1206, 0 3px 0 rgba(0, 0, 0, 0.45); }
+
+/* ── the keypad on the door ──────────────────────────────────────── */
+
+.day03__pad {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(320px, calc(100% - 32px));
+  padding: 18px;
+  text-align: center;
+  background: rgba(18, 10, 10, 0.94);
+  box-shadow: 0 0 0 4px #ffd45e, 0 0 0 8px #1a1206, 0 24px 60px rgba(0, 0, 0, 0.7);
+}
+
+.day03__pad--no { animation: day03-no 380ms steps(2, end); }
+
+@keyframes day03-no {
+  0%, 100% { transform: translate(-50%, -50%); }
+  25%      { transform: translate(calc(-50% - 10px), -50%); }
+  75%      { transform: translate(calc(-50% + 10px), -50%); }
+}
+
+.day03__padline {
+  margin: 0 0 14px;
+  font-size: clamp(1.75rem, 7vw, 2.75rem);
+  letter-spacing: 0.3em;
+  color: #ffd45e;
+}
+
+.day03__digits {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.day03__digit {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  padding: 12px 0;
+  font-size: clamp(0.875rem, 3vw, 1.125rem);
+  color: #fff6e6;
+  background: rgba(255, 215, 120, 0.12);
+  box-shadow: inset 0 0 0 2px rgba(255, 215, 120, 0.45);
+}
+
+.day03__digit:hover { background: rgba(255, 215, 120, 0.3); }
+.day03__digit:active { background: #ffd45e; color: #1a1206; }
+
+/* ── the cards at either end ─────────────────────────────────────── */
+
+.day03__card {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, calc(100% - 28px));
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 26px 24px 28px;
+  text-align: center;
+  background: rgba(18, 10, 10, 0.93);
+  box-shadow: 0 0 0 4px #ffd45e, 0 0 0 9px #1a1206, 0 24px 70px rgba(0, 0, 0, 0.75);
+}
+
+.day03__tag {
+  margin: 0 0 4px;
+  font-size: clamp(0.5625rem, 2.2vw, 0.6875rem);
+  letter-spacing: 0.34em;
+  color: #ffd45e;
+}
+
+.day03__title {
+  margin: 0 0 12px;
+  font-size: clamp(1.375rem, 6vw, 2.25rem);
+  letter-spacing: 0.04em;
+  color: #fff6e6;
+  text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.6);
+}
+
+.day03__blurb {
+  margin: 0 0 20px;
+  font-size: clamp(0.6875rem, 2.3vw, 0.875rem);
+  line-height: 1.6;
+  letter-spacing: 0.06em;
+  color: rgba(255, 246, 230, 0.78);
+}
+
+.day03__list {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+  text-align: left;
+}
+
+.day03__list li {
+  padding: 11px 14px;
+  font-size: clamp(0.75rem, 2.6vw, 0.9375rem);
+  letter-spacing: 0.04em;
+  background: rgba(255, 215, 120, 0.1);
+  box-shadow: inset 0 0 0 2px rgba(255, 215, 120, 0.3);
+  animation: day03-slide 240ms ease-out both;
+}
+
+@keyframes day03-slide {
+  0%   { opacity: 0; transform: translateX(-10px); }
+  100% { opacity: 1; transform: none; }
+}
+
+@media (max-width: 620px) {
+  .day03__says {
+    right: auto;
+    left: 12px;
+    /* the keys bar is 12px up and about 54px tall, so this clears it */
+    bottom: 84px;
+    width: calc(100% - 24px);
+    font-size: 0.9375rem;
+    padding: 14px 16px;
+  }
+  .day03__says::after { display: none; }
+  .day03__khaled { width: 46vw; }
+
+  /* the keys bar gets its own strip, with the room above it */
+  .day03__keys { left: 12px; bottom: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day03__khaled { animation: none; }
+  .day03__khaled--talking .day03__head { animation: none; }
+  .day03__says { animation: none; }
+  .day03__list li { animation: none; }
+}
+
+/* ── the small things that are wrong with the room ───────────────── */
+
+.day03__panel {
+  position: absolute;
+  z-index: 6;
+  left: clamp(12px, 5vw, 60px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(430px, 60vw);
+  padding: 20px 20px 16px;
+  text-align: center;
+  background: rgba(18, 10, 10, 0.95);
+  box-shadow: 0 0 0 4px #ffd45e, 0 0 0 8px #1a1206, 0 24px 60px rgba(0, 0, 0, 0.7);
+  animation: day03-pop 160ms ease-out both;
+}
+
+.day03__gametitle {
+  margin: 0 0 4px;
+  font-size: clamp(0.875rem, 2.6vw, 1.125rem);
+  letter-spacing: 0.1em;
+  color: #ffd45e;
+}
+
+.day03__gamehint {
+  margin: 0 0 16px;
+  font-size: clamp(0.5625rem, 1.9vw, 0.6875rem);
+  letter-spacing: 0.18em;
+  color: rgba(255, 246, 230, 0.6);
+}
+
+.day03__leave {
+  font: inherit;
+  text-transform: inherit;
+  margin-top: 14px;
+  padding: 8px 14px;
+  font-size: 0.625rem;
+  letter-spacing: 0.18em;
+  cursor: pointer;
+  border: 0;
+  color: rgba(255, 246, 230, 0.7);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.day03__leave:hover { background: rgba(255, 255, 255, 0.16); }
+
+/* the chandelier */
+
+.day03__candles {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  align-items: end;
+  padding: 10px 0 4px;
+}
+
+.day03__candle {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.day03__wax {
+  display: block;
+  width: clamp(10px, 2.4vw, 14px);
+  height: clamp(34px, 7vw, 46px);
+  background: linear-gradient(180deg, #fff6e6, #cdbfa6);
+  box-shadow: inset -3px 0 0 rgba(0, 0, 0, 0.18);
+}
+
+.day03__flame {
+  display: block;
+  width: 10px;
+  height: 14px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255, 246, 230, 0.25);
+}
+
+.day03__candle--lit .day03__flame {
+  background: radial-gradient(circle at 50% 65%, #fff6c4 0%, #ffbf3d 55%, #ff7a1a 100%);
+  box-shadow: 0 0 14px 4px rgba(255, 180, 60, 0.75);
+  animation: day03-flicker 420ms steps(2, end) infinite;
+}
+
+@keyframes day03-flicker {
+  0%, 100% { transform: scaleY(1); }
+  50%      { transform: scaleY(1.22); }
+}
+
+/* the mirror */
+
+.day03__mirror {
+  position: relative;
+  height: clamp(150px, 28vh, 210px);
+  overflow: hidden;
+  background: linear-gradient(145deg, #4d5a6b 0%, #93a7bb 40%, #5d6b7c 100%);
+  box-shadow: inset 0 0 0 6px #b08a2e, inset 0 0 40px rgba(0, 0, 0, 0.5);
+}
+
+.day03__mirrorshine {
+  position: absolute;
+  left: -30%;
+  top: -40%;
+  width: 40%;
+  height: 180%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.35) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: rotate(18deg);
+  pointer-events: none;
+}
+
+.day03__crack {
+  position: absolute;
+  width: 26%;
+  height: 5px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.2));
+  box-shadow: 0 0 0 1px rgba(10, 12, 16, 0.8), 0 2px 6px rgba(0, 0, 0, 0.5);
+  transition: opacity 240ms ease, transform 240ms ease;
+}
+
+.day03__crack::after {
+  content: '';
+  position: absolute;
+  left: 30%;
+  top: -7px;
+  width: 44%;
+  height: 5px;
+  transform: rotate(32deg);
+  background: inherit;
+  box-shadow: inherit;
+}
+
+.day03__crack--mended {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* the teacups */
+
+.day03__cups {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 24px 0 6px;
+}
+
+.day03__cup {
+  position: relative;
+  height: clamp(86px, 17vh, 120px);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 520ms cubic-bezier(0.5, 0, 0.3, 1);
+}
+
+.day03__cupbody {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 72%;
+  height: 72%;
+  margin-left: -36%;
+  border-radius: 46% 46% 12% 12% / 60% 60% 12% 12%;
+  background: linear-gradient(180deg, #fff6e6 0%, #e4d6bd 60%, #bda98a 100%);
+  box-shadow: inset -6px -4px 0 rgba(0, 0, 0, 0.12), 0 8px 0 rgba(0, 0, 0, 0.35);
+  transition: transform 300ms ease;
+}
+
+.day03__cupkey {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  transform: translateX(-50%);
+  font-size: clamp(1.25rem, 4vw, 1.75rem);
+  color: #ffd45e;
+  text-shadow: 0 0 10px rgba(255, 212, 94, 0.8);
+}
+
+/* lifted, so you can see what is under it */
+.day03__cup--up .day03__cupbody {
+  transform: translateY(-46%);
+}
+
+@media (max-width: 620px) {
+  .day03__panel {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    top: 42%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day03__spot--task .day03__spottag,
+  .day03__candle--lit .day03__flame { animation: none; }
+  .day03__cup { transition: none; }
+}
+
+/* While one of the three things is open on the left, he talks from
+   higher up so the two do not sit on top of each other. */
+.day03--busy .day03__says {
+  bottom: auto;
+  top: clamp(14px, 7vh, 70px);
+}
+
+.day03--busy .day03__says::after {
+  bottom: auto;
+  top: 18px;
+}

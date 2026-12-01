@@ -1,0 +1,507 @@
+/* Day 9 only. Every class is prefixed day09__ so nothing here can
+   reach Gabriel's days or my other ones.
+
+   --depth runs 0 at the surface to 1 at the bottom, and most of the
+   look is hung off it: the water darkens as you sink. */
+
+.day09 {
+  --depth: 0;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #04121f;
+  color: #eaf6ff;
+  font-family: ui-monospace, 'SF Mono', 'Segoe UI Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body:has(.day09) .backarrow {
+  color: #eaf6ff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+body:has(.day09) .backarrow:hover,
+body:has(.day09) .backarrow:focus-visible {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* ── the water ───────────────────────────────────────────────────── */
+
+.day09__water {
+  position: absolute;
+  inset: 0;
+  /* nothing in the water is clickable, and it covers everything */
+  pointer-events: none;
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(180, 240, 255, 0.5) 0%, rgba(180, 240, 255, 0) 60%),
+    linear-gradient(180deg, #1d7fb8 0%, #0e5c87 28%, #073c5c 60%, #04121f 100%);
+}
+
+/* the deeper you are, the less light there is — by the bottom there
+   is very nearly none */
+.day09__water::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #01060d;
+  opacity: calc(var(--depth) * 0.96);
+  transition: opacity 900ms ease;
+}
+
+/* and what light is left closes in from the edges */
+.day09__water::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(100% 65% at 50% 0%, rgba(1, 6, 13, 0) 0%, rgba(1, 6, 13, 0.9) 100%);
+  opacity: var(--depth);
+  transition: opacity 900ms ease;
+}
+
+.day09__bubbles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* fewer of them catch the light as you go down */
+  opacity: calc(1 - var(--depth) * 0.78);
+  transition: opacity 900ms ease;
+}
+
+.day09__bubbles span {
+  position: absolute;
+  bottom: -20px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(220, 245, 255, 0.35);
+  box-shadow: inset -1px -1px 0 rgba(255, 255, 255, 0.5);
+  animation: day09-rise 9s linear infinite;
+}
+
+.day09__bubbles span:nth-child(3n) { width: 4px; height: 4px; animation-duration: 12s; }
+.day09__bubbles span:nth-child(4n) { width: 10px; height: 10px; animation-duration: 7.5s; }
+
+@keyframes day09-rise {
+  0%   { transform: translateY(0) translateX(0); opacity: 0; }
+  10%  { opacity: 0.8; }
+  100% { transform: translateY(-104vh) translateX(18px); opacity: 0; }
+}
+
+/* ── the depth rail ──────────────────────────────────────────────── */
+
+.day09__rail {
+  position: absolute;
+  pointer-events: none;
+  right: clamp(14px, 4vw, 42px);
+  top: 12vh;
+  bottom: 12vh;
+  width: 2px;
+  background: linear-gradient(180deg, rgba(234, 246, 255, 0.45), rgba(234, 246, 255, 0.05));
+}
+
+.day09__diver {
+  position: absolute;
+  right: -9px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #7ef0ff;
+  color: #04121f;
+  font-size: 0.75rem;
+  box-shadow: 0 0 calc(16px + var(--depth) * 26px) calc(4px + var(--depth) * 6px) rgba(126, 240, 255, calc(0.5 + var(--depth) * 0.4));
+  transition: top 700ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.day09__depth {
+  position: absolute;
+  right: 0;
+  bottom: -28px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  color: rgba(234, 246, 255, 0.75);
+}
+
+/* ── the prompt ──────────────────────────────────────────────────── */
+
+.day09__dive {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(620px, calc(100% - 80px));
+  text-align: center;
+}
+
+.day09__count {
+  margin: 0 0 10px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.34em;
+  color: rgba(234, 246, 255, 0.55);
+}
+
+.day09__ask {
+  margin: 0 0 22px;
+  font-size: clamp(1.125rem, 4.4vw, 2rem);
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+}
+
+.day09__form {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.day09__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 14px 16px;
+  color: #eaf6ff;
+  background: rgba(4, 18, 31, 0.6);
+  border: 2px solid rgba(126, 240, 255, 0.5);
+  outline: none;
+}
+
+.day09__input:focus { border-color: #7ef0ff; box-shadow: 0 0 0 4px rgba(126, 240, 255, 0.18); }
+.day09__input::placeholder { color: rgba(234, 246, 255, 0.35); }
+
+.day09__send,
+.day09__go {
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: 0.18em;
+  cursor: pointer;
+  border: 0;
+  padding: 14px 22px;
+  color: #04121f;
+  background: #7ef0ff;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  transition: transform 90ms ease, box-shadow 90ms ease;
+}
+
+.day09__send:hover,
+.day09__go:hover { transform: translateY(-2px); box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35); }
+.day09__send:active,
+.day09__go:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+
+.day09__clock {
+  margin: 14px auto 0;
+  width: 100%;
+  height: 5px;
+  background: rgba(234, 246, 255, 0.14);
+}
+
+.day09__clock span {
+  display: block;
+  height: 100%;
+  background: #7ef0ff;
+  transition: width 100ms linear;
+}
+
+/* what the answer was worth */
+
+.day09__flash {
+  margin: 22px 0 0;
+  font-size: clamp(0.875rem, 3vw, 1.25rem);
+  letter-spacing: 0.1em;
+  animation: day09-pop 220ms ease-out both;
+}
+
+.day09__flash b { font-size: 1.15em; }
+.day09__flash--common { color: #bfe6ff; }
+.day09__flash--mid { color: #7ef0ff; }
+.day09__flash--rare { color: #9dff9a; text-shadow: 0 0 18px rgba(157, 255, 154, 0.6); }
+.day09__flash--none { color: #ff9a8a; }
+
+@keyframes day09-pop {
+  0%   { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ── the cards ───────────────────────────────────────────────────── */
+
+.day09__card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, calc(100% - 28px));
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 28px 24px 30px;
+  text-align: center;
+  background: rgba(4, 18, 31, 0.86);
+  box-shadow: 0 0 0 2px rgba(126, 240, 255, 0.5), 0 30px 80px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+}
+
+.day09__tag {
+  margin: 0 0 6px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.4em;
+  color: #7ef0ff;
+}
+
+.day09__title {
+  margin: 0 0 14px;
+  font-size: clamp(1.375rem, 6vw, 2.25rem);
+  letter-spacing: 0.06em;
+}
+
+.day09__blurb {
+  margin: 0 0 14px;
+  font-size: clamp(0.6875rem, 2.4vw, 0.875rem);
+  line-height: 1.7;
+  color: rgba(234, 246, 255, 0.8);
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+.day09__warn {
+  margin: 0 0 22px;
+  font-size: clamp(0.75rem, 2.6vw, 0.9375rem);
+  letter-spacing: 0.22em;
+  color: #9dff9a;
+}
+
+.day09__final {
+  margin: 0;
+  font-size: clamp(3.5rem, 18vw, 6rem);
+  line-height: 1;
+  color: #7ef0ff;
+  text-shadow: 0 0 40px rgba(126, 240, 255, 0.45);
+}
+
+.day09__final small { font-size: 0.32em; letter-spacing: 0.1em; }
+
+.day09__verdict {
+  margin: 8px 0 18px;
+  font-size: clamp(0.6875rem, 2.4vw, 0.875rem);
+  color: rgba(234, 246, 255, 0.75);
+}
+
+.day09__rate {
+  margin: 0 0 16px;
+  padding: 10px;
+  font-size: clamp(0.6875rem, 2.4vw, 0.875rem);
+  letter-spacing: 0.14em;
+  background: rgba(126, 240, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(126, 240, 255, 0.35);
+}
+
+.day09__rate b { color: #9dff9a; font-size: 1.2em; }
+
+.day09__list {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+  text-align: left;
+}
+
+.day09__list li {
+  padding: 12px 14px;
+  font-size: clamp(0.8125rem, 2.8vw, 1rem);
+  background: rgba(234, 246, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(234, 246, 255, 0.16);
+  animation: day09-pop 240ms ease-out both;
+}
+
+.day09__log {
+  margin: 0 0 20px;
+  text-align: left;
+  font-size: 0.6875rem;
+  color: rgba(234, 246, 255, 0.7);
+}
+
+.day09__log summary {
+  cursor: pointer;
+  letter-spacing: 0.2em;
+  padding: 8px 0;
+}
+
+.day09__log ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+
+.day09__log li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+  background: rgba(234, 246, 255, 0.05);
+}
+
+.day09__log b { color: #7ef0ff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .day09__bubbles span { animation: none; opacity: 0.25; }
+  .day09__diver { transition: none; }
+  .day09__flash,
+  .day09__list li { animation: none; }
+}
+
+/* ── when the answer is refused ──────────────────────────────────── */
+
+.day09__form--no {
+  animation: day09-shake 400ms steps(2, end);
+}
+
+@keyframes day09-shake {
+  0%, 100% { transform: translateX(0); }
+  25%      { transform: translateX(-10px); }
+  75%      { transform: translateX(10px); }
+}
+
+.day09__note {
+  margin: 14px 0 0;
+  font-size: clamp(0.6875rem, 2.3vw, 0.875rem);
+  letter-spacing: 0.16em;
+  color: #ff9a8a;
+  animation: day09-pop 180ms ease-out both;
+}
+
+.day09__note--ask { color: #7ef0ff; }
+
+/* the word it thinks you meant: click it, or press enter again */
+.day09__fix {
+  font: inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  border: 0;
+  padding: 3px 9px;
+  margin: 0 2px;
+  color: #04121f;
+  background: #7ef0ff;
+}
+
+.day09__fix:hover { background: #b4f7ff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .day09__form--no { animation: none; }
+  .day09__note { animation: none; }
+}
+
+/* ── a rare answer ───────────────────────────────────────────────── */
+/*
+  The whole sea lights up: a wash of colour, two shockwaves, and two
+  dozen sparks thrown out from the middle. It lasts under a second,
+  which is about how long the smugness does.
+*/
+
+.day09__party {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.day09__wash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 45% at 50% 50%, rgba(157, 255, 154, 0.5) 0%, rgba(126, 240, 255, 0.18) 45%, rgba(0, 0, 0, 0) 75%);
+  animation: day09-wash 900ms ease-out both;
+}
+
+@keyframes day09-wash {
+  0%   { opacity: 0; transform: scale(0.7); }
+  22%  { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+
+.day09__ring {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 3px solid rgba(157, 255, 154, 0.9);
+  box-shadow: 0 0 30px rgba(157, 255, 154, 0.7), inset 0 0 20px rgba(126, 240, 255, 0.5);
+  animation: day09-ring 850ms cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+
+.day09__ring--two {
+  border-color: rgba(126, 240, 255, 0.8);
+  animation-delay: 130ms;
+  animation-duration: 950ms;
+}
+
+@keyframes day09-ring {
+  0%   { opacity: 0.95; transform: scale(0.2); }
+  100% { opacity: 0; transform: scale(5.5); }
+}
+
+.day09__spark {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d9ffd4;
+  box-shadow: 0 0 14px 4px rgba(157, 255, 154, 0.85);
+  animation: day09-spark 820ms cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+
+@keyframes day09-spark {
+  0%   { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(0.4); }
+  18%  { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(var(--d)) scale(0.25); }
+}
+
+/* the word itself gets the treatment too */
+.day09__flash--rare {
+  font-size: clamp(1.125rem, 4.4vw, 1.75rem);
+  animation: day09-rare 700ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes day09-rare {
+  0%   { opacity: 0; transform: scale(0.7); }
+  60%  { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day09__wash,
+  .day09__ring,
+  .day09__spark,
+  .day09__flash--rare { animation-duration: 1ms; }
+}
+
+/* ── the five tiers ──────────────────────────────────────────────── */
+
+.day09__flash--less { color: #bfe6ff; }
+.day09__flash--uncommon { color: #7ef0ff; }
+.day09__flash--wild {
+  color: #ffd97a;
+  text-shadow: 0 0 22px rgba(255, 217, 122, 0.8);
+  font-size: clamp(1.25rem, 5vw, 2rem);
+  animation: day09-rare 700ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+/* a wildcard is gold, and there is more of it */
+.day09__party--wild .day09__wash {
+  background:
+    radial-gradient(65% 50% at 50% 50%, rgba(255, 217, 122, 0.55) 0%, rgba(255, 170, 60, 0.2) 45%, rgba(0, 0, 0, 0) 75%);
+}
+
+.day09__party--wild .day09__ring {
+  border-color: rgba(255, 217, 122, 0.95);
+  box-shadow: 0 0 34px rgba(255, 200, 90, 0.8), inset 0 0 22px rgba(255, 230, 160, 0.6);
+}
+
+.day09__party--wild .day09__ring--two { border-color: rgba(255, 255, 255, 0.85); }
+
+.day09__party--wild .day09__spark {
+  background: #fff3cf;
+  box-shadow: 0 0 16px 5px rgba(255, 207, 94, 0.9);
+}
