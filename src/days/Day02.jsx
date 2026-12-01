@@ -18,6 +18,10 @@
 // If nothing is saved, BACKUP_VIDEO below is used instead. It is only
 // scrambled (base64) so nobody reads it by accident; it is not a secret.
 //
+// While the curtains open, THUMB (a still of the backup video) stands in
+// for it, and fades once the YouTube player has loaded. It only shows for
+// that same video, so a different saved link never gets the wrong picture.
+//
 // The video sits in the middle of the stage, shaped for vertical (9:16)
 // footage. A landscape video still works, but shows much smaller.
 import { useEffect, useRef, useState } from 'react'
@@ -25,17 +29,20 @@ import top from '../assets/day02-top.png'
 import curtainLeft from '../assets/day02-curtain-left.png'
 import curtainRight from '../assets/day02-curtain-right.png'
 import room from '../assets/day02-room.png'
+import thumb from '../assets/day02-thumb.jpg'
 import floor from '../assets/day02-floor.png'
 import './Day02.css'
 
 const BACKUP_VIDEO = atob('aHR0cHM6Ly95b3V0dWJlLmNvbS9zaG9ydHMvVHZmNnppMXVxcTQ=')
+
+const THUMB_FOR = youTubeIdOf(BACKUP_VIDEO) // the video the thumbnail shows
 
 const TURNS = 20 // full turns of the handle to open the curtains all the way
 const MAX_TURN = TURNS * Math.PI * 2
 const KEY_STEP = Math.PI / 6// how far one arrow-key press turns it
 
 // "https://youtu.be/abc" or "https://www.youtube.com/watch?v=abc" -> "abc"
-function youTubeId(url) {
+function youTubeIdOf(url) {
   const match = url.match(
     /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([\w-]{6,})/,
   )
@@ -55,7 +62,9 @@ export default function Day02({ secret }) {
 
   const savedUrl = typeof secret?.data?.video === 'string' ? secret.data.video.trim() : ''
   const videoUrl = savedUrl || BACKUP_VIDEO
-  const ytId = videoUrl ? youTubeId(videoUrl) : null
+  const ytId = videoUrl ? youTubeIdOf(videoUrl) : null
+  const [playerReady, setPlayerReady] = useState(false)
+  const showThumb = ytId !== null && ytId === THUMB_FOR
 
   // Play once the curtains are fully open; pause if they start closing.
   const shouldPause = !open && progress < 0.9
@@ -133,6 +142,16 @@ export default function Day02({ secret }) {
               title="Day 2 video"
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen
+              // Give the player a moment to draw itself before the picture fades.
+              onLoad={() => setTimeout(() => setPlayerReady(true), 700)}
+            />
+          )}
+          {showThumb && (
+            <img
+              className={`day02__video day02__thumb${playerReady ? ' day02__thumb--gone' : ''}`}
+              src={thumb}
+              alt=""
+              draggable="false"
             />
           )}
           {videoUrl && !ytId && (

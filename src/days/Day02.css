@@ -83,6 +83,21 @@
   background: #000000;
 }
 
+/* The stand-in picture, laid exactly over the player until it loads. */
+.day02__thumb {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  object-fit: cover;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.day02__thumb--gone {
+  opacity: 0;
+}
+
 .day02__empty {
   margin: 0;
   color: #8a8a8a;
@@ -187,7 +202,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .day02__curtain {
+  .day02__curtain,
+  .day02__thumb {
     transition: none;
   }
 }
