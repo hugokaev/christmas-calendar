@@ -1,6 +1,9 @@
 /*
   Day 2. The stage is built from layers cut out of the 64 × 64 picture,
-  so every position below is "pixels out of 64" turned into a percentage.
+  made taller to suit a vertical (9:16) video: 64 wide × 112 tall. The
+  curtains are stretched to exactly twice their height; the garland and
+  floor keep their own shape. Every position below is "pixels out of 112"
+  (or out of 64, going across) turned into a percentage.
 */
 .day02 {
   min-height: 100vh;
@@ -33,8 +36,11 @@
 
 .day02__stage {
   position: relative;
-  width: min(80vh, calc(100vw - 240px));
-  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+  box-sizing: content-box; /* so the border does not distort the shape */
+  /* As tall as fits (less the page padding and border), then 64 / 112 of that wide. */
+  width: min(calc((100vh - 104px) * 64 / 112), calc(100vw - 248px));
+  aspect-ratio: 64 / 112;
   border: 4px solid #3a2f33;
   overflow: hidden;
   /* Lit from the front, so it glows a little and casts a shadow. */
@@ -51,21 +57,25 @@
   pointer-events: none;
 }
 
-/* What is behind the curtains: rows 12 to 58. */
+/* What is behind the curtains: rows 12 to 106. */
 .day02__screen {
   position: absolute;
   left: 0;
   width: 100%;
-  top: 18.75%; /* 12 / 64 */
-  height: 73.4375%; /* 47 / 64 */
+  top: 10.7143%; /* 12 / 112 */
+  height: 84.8214%; /* 95 / 112 */
   background: #171717;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+/*
+  Exactly 9:16, which leaves room at the sides for the bunched curtains.
+  A video of any other shape still shows whole, with black bars.
+*/
 .day02__video {
-  width: 100%;
+  width: 83.4961%; /* 95 × 9 / 16, out of 64 */
   height: 100%;
   border: 0;
   object-fit: contain;
@@ -84,8 +94,8 @@
   line's little gaps while the curtains are closed.
 */
 .day02__curtain {
-  top: 17.1875%; /* 11 / 64 */
-  height: 75%; /* 48 / 64 */
+  top: 9.8214%; /* 11 / 112 */
+  height: 85.7143%; /* 96 / 112, twice the picture's 48 */
   width: 50%;
   transition: transform 0.9s ease-out;
 }
@@ -100,12 +110,12 @@
   transform-origin: right center;
 }
 
-/* The stage floor: rows 59 to 63. */
+/* The stage floor: rows 107 to 111. */
 .day02__floor {
   left: 0;
   width: 100%;
-  top: 92.1875%; /* 59 / 64 */
-  height: 7.8125%; /* 5 / 64 */
+  top: 95.5357%; /* 107 / 112 */
+  height: 4.4643%; /* 5 / 112 */
 }
 
 /* The garland and pelmet, with holly trailing down the right: rows 0 to 24. */
@@ -113,7 +123,7 @@
   left: 0;
   top: 0;
   width: 100%;
-  height: 39.0625%; /* 25 / 64 */
+  height: 22.3214%; /* 25 / 112 */
 }
 
 /* The crank, beside the stage. */
@@ -166,7 +176,8 @@
   }
 
   .day02__stage {
-    width: min(calc(100vw - 32px), 64vh);
+    /* 280px leaves room for the crank, the hint and the padding. */
+    width: min(calc(100vw - 40px), max(200px, calc((100vh - 280px) * 64 / 112)));
   }
 
   .day02__crank {

@@ -1,6 +1,6 @@
 // Day 2 — the curtained stage.
 //
-// A big version of day 2's calendar box. Beside it is a crank handle:
+// A big, tall version of day 2's calendar box. Beside it is a crank handle:
 // turn it anticlockwise and the curtains slowly draw apart to show a video.
 // Turn it back the other way and they close again.
 //
@@ -14,6 +14,9 @@
 // Paste the YouTube link as it is (an unlisted video works). Any of
 // youtu.be/..., youtube.com/watch?v=..., /shorts/... or /embed/... is fine.
 // A direct link to a video file (.mp4, .webm) also works.
+//
+// The opening is shaped for vertical (9:16) footage. A landscape video
+// still works, but shows smaller with black bars above and below.
 import { useEffect, useRef, useState } from 'react'
 import top from '../assets/day02-top.png'
 import curtainLeft from '../assets/day02-curtain-left.png'
