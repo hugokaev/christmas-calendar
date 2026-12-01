@@ -1,6 +1,6 @@
 // Day 2 — the curtained stage.
 //
-// A big, tall version of day 2's calendar box. Beside it is a crank handle:
+// A big version of day 2's calendar box. Beside it is a crank handle:
 // turn it anticlockwise and the curtains slowly draw apart to show a video.
 // Turn it back the other way and they close again.
 //
@@ -15,14 +15,19 @@
 // youtu.be/..., youtube.com/watch?v=..., /shorts/... or /embed/... is fine.
 // A direct link to a video file (.mp4, .webm) also works.
 //
-// The opening is shaped for vertical (9:16) footage. A landscape video
-// still works, but shows smaller with black bars above and below.
+// If nothing is saved, BACKUP_VIDEO below is used instead. It is only
+// scrambled (base64) so nobody reads it by accident; it is not a secret.
+//
+// The video sits in the middle of the stage, shaped for vertical (9:16)
+// footage. A landscape video still works, but shows much smaller.
 import { useEffect, useRef, useState } from 'react'
 import top from '../assets/day02-top.png'
 import curtainLeft from '../assets/day02-curtain-left.png'
 import curtainRight from '../assets/day02-curtain-right.png'
 import floor from '../assets/day02-floor.png'
 import './Day02.css'
+
+const BACKUP_VIDEO = atob('aHR0cHM6Ly95b3V0dWJlLmNvbS9zaG9ydHMvVHZmNnppMXVxcTQ=')
 
 const TURNS = 20 // full turns of the handle to open the curtains all the way
 const MAX_TURN = TURNS * Math.PI * 2
@@ -47,7 +52,8 @@ export default function Day02({ secret }) {
   const progress = turn / MAX_TURN // 0 = shut, 1 = fully open
   const open = progress >= 0.999
 
-  const videoUrl = typeof secret?.data?.video === 'string' ? secret.data.video.trim() : ''
+  const savedUrl = typeof secret?.data?.video === 'string' ? secret.data.video.trim() : ''
+  const videoUrl = savedUrl || BACKUP_VIDEO
   const ytId = videoUrl ? youTubeId(videoUrl) : null
 
   // Play once the curtains are fully open; pause if they start closing.
