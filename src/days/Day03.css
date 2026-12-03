@@ -1,160 +1,307 @@
-/* Day 3 only. Every class is prefixed day03__ so nothing here can
-   reach Gabriel's days or my other ones. */
+/* Day 3 only. Every class is prefixed day03__ or d3 so nothing here
+   can reach Gabriel's days or my other ones.
+
+   The look: a dark wood cabin. Photographs behind, stained pine
+   panels in front, warm cream lettering, one brass accent. */
 
 .day03 {
+  --ink: #f4e7cd;          /* lettering on the wood */
+  --ink-soft: #c2a881;
+  --paper: #2b1c12;        /* the wood itself */
+  --paper-face: #3a2718;   /* anything raised off it */
+  --paper-lift: #4a3221;   /* and the same thing under the hand */
+  --paper-edge: #553a25;
+  --gold: #c89a45;
+  --warm: #3a241a;
+
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #120a0a;
-  color: #fff6e6;
-  font-family: 'Arial Black', 'Arial Bold', Arial, system-ui, sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  background: #140c08;
+  color: #f6ecd9;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   user-select: none;
   -webkit-user-select: none;
 }
 
-body:has(.day03) .backarrow {
-  color: #fff;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
-}
-
+body:has(.day03) .backarrow { color: #fff; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8); }
 body:has(.day03) .backarrow:hover,
-body:has(.day03) .backarrow:focus-visible {
-  background: rgba(255, 255, 255, 0.2);
-}
+body:has(.day03) .backarrow:focus-visible { background: rgba(255, 255, 255, 0.18); }
 
-/* ── the room ────────────────────────────────────────────────────── */
+/* ── the room behind everything ──────────────────────────────────── */
 /*
-  The photograph sits in a frame of exactly its own shape, scaled to
-  fit. Everything you can click is positioned inside that frame as a
-  percentage, so a chair stays a chair whatever the window is doing —
-  with background-size: cover the hotspots slid off the furniture.
+  All five pictures sit stacked on top of each other and only the one
+  you are in is opaque, so walking between rooms dissolves instead of
+  jumping, and none of them has to load while you wait.
 */
 
-.day03__stage {
+.day03__rooms {
+  position: absolute;
+  /* overhang, so the parallax never shows an edge */
+  inset: -16px;
+  --px: 0px;
+  --py: 0px;
+}
+
+.day03__room {
   position: absolute;
   inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transform: translate3d(var(--px), var(--py), 0) scale(1.03);
+  transition: opacity 620ms ease, transform 500ms ease-out;
+  will-change: opacity, transform;
+}
+
+.day03__room.is-here {
+  opacity: 1;
+  /* a very slow drift, so the room is never quite still */
+  animation: day03-drift 46s ease-in-out infinite alternate;
+}
+
+@keyframes day03-drift {
+  0%   { transform: translate3d(var(--px), var(--py), 0) scale(1.03); }
+  100% { transform: translate3d(calc(var(--px) - 10px), calc(var(--py) - 6px), 0) scale(1.08); }
+}
+
+/* the candle doing what candles do */
+.day03__candle {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  background:
+    radial-gradient(55% 45% at 50% 62%, rgba(255, 186, 94, 0.55) 0%, rgba(255, 150, 60, 0) 72%);
+  animation: day03-candle 5.5s ease-in-out infinite;
+}
+
+@keyframes day03-candle {
+  0%, 100% { opacity: 0.55; }
+  22%      { opacity: 0.85; }
+  47%      { opacity: 0.42; }
+  71%      { opacity: 0.78; }
+}
+
+/* specks in the light */
+.day03__dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   overflow: hidden;
 }
 
-.day03__frame {
+.day03__dust span {
   position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 100%;
-  max-width: 100%;
-  max-height: 100%;
-  aspect-ratio: 1400 / 929;
-  background-size: 100% 100%;
-  background-position: center;
-  /* the photograph is a 2001 digital camera job, so it is helped by
-     being pushed a little */
-  filter: saturate(1.15) contrast(1.08) brightness(1.08);
+  border-radius: 50%;
+  background: rgba(255, 228, 180, 0.5);
+  box-shadow: 0 0 6px rgba(255, 220, 160, 0.5);
+  animation-name: day03-mote;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
 }
 
-.day03__dim {
+@keyframes day03-mote {
+  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
+  12%  { opacity: 0.8; }
+  88%  { opacity: 0.5; }
+  100% { transform: translate3d(26px, -120px, 0); opacity: 0; }
+}
+
+.day03__wash {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(120% 90% at 50% 40%, rgba(0, 0, 0, 0) 40%, rgba(10, 4, 4, 0.72) 100%),
-    linear-gradient(180deg, rgba(10, 4, 4, 0.35) 0%, rgba(10, 4, 4, 0) 25%, rgba(10, 4, 4, 0.55) 100%);
+    radial-gradient(120% 85% at 50% 30%, rgba(26, 14, 8, 0) 35%, rgba(22, 11, 6, 0.82) 100%),
+    linear-gradient(180deg, rgba(26, 14, 8, 0.72) 0%, rgba(26, 14, 8, 0.1) 26%, rgba(22, 11, 6, 0.55) 78%, rgba(18, 9, 5, 0.9) 100%);
 }
 
-/* ── the places you can look ─────────────────────────────────────── */
+/* ── the bar at the top ──────────────────────────────────────────── */
 
-/* On a phone there is no hover to hunt with, so everything you can
-   click says so: a ring, and a tag in the corner of it. */
-.day03__spot {
+.day03__bar {
   position: absolute;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  background: rgba(255, 215, 120, 0.05);
-  box-shadow: inset 0 0 0 2px rgba(255, 215, 120, 0.28);
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: clamp(12px, 2.4vh, 22px) clamp(14px, 3vw, 34px) 0 clamp(52px, 8vw, 74px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.day03__where {
+  margin: 0;
+  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  font-size: clamp(1.0625rem, 3vw, 1.5rem);
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+}
+
+.day03__nav { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.day03__door {
+  font: inherit;
+  font-size: clamp(0.625rem, 1.7vw, 0.75rem);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   cursor: pointer;
-  transition: background 140ms ease, box-shadow 140ms ease;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(214, 176, 120, 0.3);
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 2px, rgba(255, 214, 150, 0.05) 2px 5px, transparent 5px 10px),
+    linear-gradient(170deg, rgba(58, 39, 24, 0.72), rgba(26, 16, 10, 0.78));
+  color: rgba(248, 241, 229, 0.82);
+  backdrop-filter: blur(6px);
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
-.day03__spot:hover,
-.day03__spot:focus-visible {
-  background: rgba(255, 215, 120, 0.18);
-  box-shadow: inset 0 0 0 3px rgba(255, 215, 120, 0.85);
-  outline: none;
+.day03__door:hover { background: rgba(20, 11, 6, 0.7); color: #fff; }
+.day03__door.is-here { border-color: var(--gold); color: #ffe6b4; }
+.day03__door.is-locked { opacity: 0.4; }
+.day03__door.is-done::after { content: ' ·'; color: var(--gold); }
+
+/* ── what there is to do in here ─────────────────────────────────── */
+
+.day03__task {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(430px, calc(100% - 36px));
+  text-align: center;
 }
 
-.day03__spottag {
+.day03__task p {
+  margin: 0 0 14px;
+  font-family: Georgia, 'Iowan Old Style', serif;
+  font-size: clamp(1rem, 3.2vw, 1.375rem);
+  line-height: 1.45;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.8);
+}
+
+/* ── the tray along the bottom ───────────────────────────────────── */
+
+.day03__tray {
+  position: absolute;
+  left: clamp(14px, 3vw, 34px);
+  bottom: clamp(14px, 3vh, 28px);
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 18px);
+}
+
+.day03__numbers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 6px;
+}
+
+.day03__numbers li {
   display: grid;
-  place-items: center;
-  width: clamp(22px, 3vw, 30px);
-  height: clamp(22px, 3vw, 30px);
-  font-size: clamp(0.5625rem, 1.5vw, 0.75rem);
-  color: #1a1206;
-  background: rgba(255, 212, 94, 0.9);
-  box-shadow: 0 0 0 2px rgba(26, 18, 6, 0.8);
+  justify-items: center;
+  gap: 2px;
+  min-width: clamp(44px, 7vw, 58px);
+  padding: 7px 6px 5px;
+  border-radius: 6px;
+  border: 1px solid rgba(214, 176, 120, 0.26);
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 2px, rgba(255, 214, 150, 0.05) 2px 5px, transparent 5px 10px),
+    linear-gradient(170deg, rgba(58, 39, 24, 0.74), rgba(26, 16, 10, 0.8));
+  backdrop-filter: blur(6px);
 }
 
-/* the three that are actually broken get a louder tag */
-.day03__spot--task .day03__spottag {
-  background: #ffd45e;
-  animation: day03-ping 1.6s ease-in-out infinite;
+.day03__numbers b {
+  font-family: Georgia, serif;
+  font-size: clamp(0.9375rem, 2.6vw, 1.25rem);
+  color: rgba(248, 241, 229, 0.42);
 }
 
-@keyframes day03-ping {
-  0%, 100% { box-shadow: 0 0 0 2px rgba(26, 18, 6, 0.8), 0 0 0 0 rgba(255, 212, 94, 0.6); }
-  60%      { box-shadow: 0 0 0 2px rgba(26, 18, 6, 0.8), 0 0 0 12px rgba(255, 212, 94, 0); }
+.day03__numbers li.is-known { border-color: rgba(176, 133, 54, 0.75); }
+.day03__numbers li.is-known b { color: #ffd98a; }
+
+.day03__numbers small {
+  font-size: 0.5rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(248, 241, 229, 0.5);
 }
 
-.day03__spot--done {
-  cursor: default;
-  background: rgba(120, 255, 170, 0.08);
-  box-shadow: inset 0 0 0 2px rgba(120, 255, 170, 0.4);
+.day03__order {
+  position: absolute;
+  left: clamp(14px, 3vw, 34px);
+  bottom: calc(clamp(14px, 3vh, 28px) + 64px);
+  margin: 0;
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffd98a;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
 }
 
-.day03__spot--done .day03__spottag {
-  background: #8dffb0;
-  animation: none;
+/* ── buttons ─────────────────────────────────────────────────────── */
+
+.d3btn {
+  font: inherit;
+  font-size: clamp(0.8125rem, 2.2vw, 0.9375rem);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  padding: 11px 20px;
+  border-radius: 6px;
+  border: 1px solid #8e6a2a;
+  background: linear-gradient(180deg, #d8a657, #b4822f);
+  color: #22150a;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 6px 18px rgba(0, 0, 0, 0.35);
+  transition: transform 120ms ease, filter 120ms ease;
 }
 
-/* ── DJ Khaled ───────────────────────────────────────────────────── */
-/*
-  Two pictures: the whole of him, and his head. The head rests on his
-  shoulders and jumps straight up and down while he speaks, which is
-  how South Park does Canadians.
-*/
+.d3btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+.d3btn:active { transform: translateY(1px); }
+
+.d3btn--ghost {
+  background: rgba(20, 11, 6, 0.5);
+  border-color: rgba(248, 241, 229, 0.35);
+  color: #f6ecd9;
+  box-shadow: none;
+  backdrop-filter: blur(6px);
+}
+
+.d3btn--quiet {
+  background: none;
+  border-color: var(--paper-edge);
+  color: var(--ink-soft);
+  box-shadow: none;
+  padding: 9px 14px;
+  font-size: 0.8125rem;
+}
+
+/* ── him ─────────────────────────────────────────────────────────── */
 
 .day03__khaled {
   position: absolute;
-  z-index: 3;
-  right: clamp(-28px, -2vw, 0px);
+  right: clamp(-20px, -1vw, 0px);
   bottom: 0;
-  width: clamp(190px, 26vw, 330px);
+  width: clamp(150px, 20vw, 260px);
   pointer-events: none;
-  filter: drop-shadow(-12px 0 26px rgba(0, 0, 0, 0.6));
-  animation: day03-breathe 4.5s ease-in-out infinite;
+  filter: drop-shadow(-14px 0 30px rgba(0, 0, 0, 0.55));
 }
 
-.day03__body {
-  display: block;
-  width: 100%;
-  height: auto;
-}
+.day03__body { display: block; width: 100%; height: auto; }
 
 .day03__head {
   position: absolute;
-  /* sat down onto his collar, so the two read as one man */
   left: 36.6%;
   top: -8.7%;
   width: 26.5%;
   height: auto;
 }
 
-.day03__khaled--talking .day03__head {
-  /* steps(2) so it snaps up and drops back rather than easing: the
-     whole joke is that it is a cut-out being bounced */
+.day03__khaled.is-talking .day03__head {
   animation: day03-jump 200ms steps(2, end) infinite;
 }
 
@@ -163,460 +310,650 @@ body:has(.day03) .backarrow:focus-visible {
   50%      { transform: translateY(-13%); }
 }
 
-@keyframes day03-breathe {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-5px); }
-}
-
-/* ── what he says ────────────────────────────────────────────────── */
-
 .day03__says {
   position: absolute;
-  z-index: 5;
-  right: clamp(170px, 24vw, 320px);
-  /* sits well above the keys bar, which is the only other thing down
-     this end of the screen */
-  bottom: clamp(104px, 24vh, 250px);
+  right: clamp(140px, 19vw, 260px);
+  bottom: clamp(92px, 20vh, 200px);
   margin: 0;
-  width: min(460px, 54vw);
-  padding: 18px 20px;
-  /* not Arial Black: the heavy face is hard going at speech-bubble
-     size, and these lines are long */
-  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
-  font-weight: 700;
-  font-size: clamp(0.875rem, 1.8vw, 1.125rem);
-  line-height: 1.55;
-  letter-spacing: 0.01em;
-  color: #16100a;
-  background: #ffe08a;
-  box-shadow: 0 0 0 4px #1a1206, 10px 12px 0 rgba(0, 0, 0, 0.45);
-  animation: day03-pop 160ms ease-out both;
+  width: min(420px, 48vw);
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #f7eeda;
+  color: #241610;
+  font-size: clamp(0.75rem, 1.7vw, 0.9375rem);
+  font-weight: 600;
+  line-height: 1.5;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  animation: day03-rise 180ms ease-out both;
 }
 
-/* the little tail, pointing at him */
 .day03__says::after {
   content: '';
   position: absolute;
-  right: -22px;
-  bottom: 18px;
-  border: 11px solid transparent;
-  border-left-color: #ffe08a;
-  filter: drop-shadow(4px 0 0 #1a1206);
+  right: -9px;
+  bottom: 16px;
+  border: 9px solid transparent;
+  border-left-color: #f7eeda;
+  border-right: 0;
 }
 
-@keyframes day03-pop {
-  0%   { opacity: 0; transform: translateY(8px) scale(0.96); }
+@keyframes day03-rise {
+  0%   { opacity: 0; transform: translateY(6px); }
   100% { opacity: 1; transform: none; }
 }
 
-/* ── the keys you have, and the door ─────────────────────────────── */
+/* ── panels and cards, cut from the same boards as the walls ─────── */
 
-.day03__keys {
+.day03__panel,
+.day03__card {
   position: absolute;
-  z-index: 4;
-  /* the bubble is z-index 5 and sits above this */
-  left: clamp(12px, 3vw, 34px);
-  bottom: clamp(12px, 3vh, 30px);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.day03__key {
-  display: grid;
-  place-items: center;
-  width: clamp(38px, 6vw, 54px);
-  height: clamp(38px, 6vw, 54px);
-  font-size: clamp(1rem, 2.6vw, 1.5rem);
-  color: rgba(255, 246, 230, 0.35);
-  background: rgba(16, 8, 8, 0.7);
-  box-shadow: inset 0 0 0 3px rgba(255, 215, 120, 0.35);
-}
-
-.day03__key--got {
-  color: #1a1206;
-  background: #ffd45e;
-  box-shadow: inset 0 0 0 3px #fff2c4, 0 6px 0 rgba(0, 0, 0, 0.4);
-}
-
-.day03__door,
-.day03__go,
-.day03__clear {
-  font: inherit;
-  text-transform: inherit;
-  letter-spacing: 0.14em;
-  cursor: pointer;
-  border: 0;
-  padding: 13px 20px;
-  font-size: clamp(0.75rem, 2.2vw, 1rem);
-  color: #1a1206;
-  background: #ffd45e;
-  box-shadow: 0 0 0 4px #1a1206, 0 8px 0 rgba(0, 0, 0, 0.45);
-  transition: transform 90ms ease, box-shadow 90ms ease;
-}
-
-.day03__door { margin-left: 8px; }
-
-.day03__door:hover,
-.day03__go:hover,
-.day03__clear:hover { transform: translateY(-2px); box-shadow: 0 0 0 4px #1a1206, 0 10px 0 rgba(0, 0, 0, 0.45); }
-
-.day03__door:active,
-.day03__go:active,
-.day03__clear:active { transform: translateY(3px); box-shadow: 0 0 0 4px #1a1206, 0 3px 0 rgba(0, 0, 0, 0.45); }
-
-/* ── the keypad on the door ──────────────────────────────────────── */
-
-.day03__pad {
-  position: absolute;
-  z-index: 6;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: min(320px, calc(100% - 32px));
-  padding: 18px;
+  width: min(430px, calc(100% - 28px));
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 22px 22px 20px;
+  border-radius: 10px;
   text-align: center;
-  background: rgba(18, 10, 10, 0.94);
-  box-shadow: 0 0 0 4px #ffd45e, 0 0 0 8px #1a1206, 0 24px 60px rgba(0, 0, 0, 0.7);
+  /* stained pine: a long grain, a few darker boards across it, and a
+     warm bloom in the middle as though a lamp were on it */
+  background:
+    radial-gradient(130% 90% at 50% 0%, rgba(255, 196, 112, 0.14), transparent 62%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 2px, rgba(255, 214, 150, 0.03) 2px 6px, transparent 6px 14px),
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.26) 0 1px, transparent 1px 54px),
+    linear-gradient(170deg, #3b2718, #2a1b11 55%, #22150d);
+  color: var(--ink);
+  border: 1px solid #553a25;
+  box-shadow:
+    0 26px 70px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 216, 160, 0.14),
+    inset 0 -18px 34px rgba(0, 0, 0, 0.4);
+  /* its own keyframes: the plain rise ends on transform:none, which
+     would throw away the centring transform and shove it off-screen */
+  animation: day03-rise-mid 200ms ease-out both;
 }
 
-.day03__pad--no { animation: day03-no 380ms steps(2, end); }
+@keyframes day03-rise-mid {
+  0%   { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); }
+  100% { opacity: 1; transform: translate(-50%, -50%); }
+}
+
+.day03__card { width: min(520px, calc(100% - 28px)); padding: 30px 28px 28px; }
+
+.day03__panel.is-wrong { animation: day03-no 400ms steps(2, end); }
 
 @keyframes day03-no {
   0%, 100% { transform: translate(-50%, -50%); }
-  25%      { transform: translate(calc(-50% - 10px), -50%); }
-  75%      { transform: translate(calc(-50% + 10px), -50%); }
+  25%      { transform: translate(calc(-50% - 9px), -50%); }
+  75%      { transform: translate(calc(-50% + 9px), -50%); }
 }
 
-.day03__padline {
-  margin: 0 0 14px;
-  font-size: clamp(1.75rem, 7vw, 2.75rem);
-  letter-spacing: 0.3em;
-  color: #ffd45e;
-}
-
-.day03__digits {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.day03__digit {
-  font: inherit;
-  cursor: pointer;
-  border: 0;
-  padding: 12px 0;
-  font-size: clamp(0.875rem, 3vw, 1.125rem);
-  color: #fff6e6;
-  background: rgba(255, 215, 120, 0.12);
-  box-shadow: inset 0 0 0 2px rgba(255, 215, 120, 0.45);
-}
-
-.day03__digit:hover { background: rgba(255, 215, 120, 0.3); }
-.day03__digit:active { background: #ffd45e; color: #1a1206; }
-
-/* ── the cards at either end ─────────────────────────────────────── */
-
-.day03__card {
-  position: absolute;
-  z-index: 7;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: min(560px, calc(100% - 28px));
-  max-height: 86vh;
-  overflow-y: auto;
-  padding: 26px 24px 28px;
-  text-align: center;
-  background: rgba(18, 10, 10, 0.93);
-  box-shadow: 0 0 0 4px #ffd45e, 0 0 0 9px #1a1206, 0 24px 70px rgba(0, 0, 0, 0.75);
-}
-
+.day03__panelname,
 .day03__tag {
-  margin: 0 0 4px;
-  font-size: clamp(0.5625rem, 2.2vw, 0.6875rem);
-  letter-spacing: 0.34em;
-  color: #ffd45e;
+  margin: 0 0 14px;
+  font-size: 0.625rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--gold);
 }
 
 .day03__title {
-  margin: 0 0 12px;
-  font-size: clamp(1.375rem, 6vw, 2.25rem);
-  letter-spacing: 0.04em;
-  color: #fff6e6;
-  text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.6);
+  margin: 0 0 14px;
+  font-family: Georgia, 'Iowan Old Style', serif;
+  font-weight: 500;
+  font-size: clamp(1.375rem, 5vw, 2rem);
+  color: var(--ink);
 }
 
 .day03__blurb {
-  margin: 0 0 20px;
-  font-size: clamp(0.6875rem, 2.3vw, 0.875rem);
-  line-height: 1.6;
-  letter-spacing: 0.06em;
-  color: rgba(255, 246, 230, 0.78);
+  margin: 0 0 22px;
+  font-size: clamp(0.8125rem, 2.3vw, 0.9375rem);
+  line-height: 1.65;
+  color: var(--ink-soft);
 }
 
 .day03__list {
   list-style: none;
-  margin: 0 0 20px;
+  margin: 0 0 22px;
   padding: 0;
   display: grid;
-  gap: 7px;
+  gap: 6px;
   text-align: left;
 }
 
 .day03__list li {
   padding: 11px 14px;
-  font-size: clamp(0.75rem, 2.6vw, 0.9375rem);
-  letter-spacing: 0.04em;
-  background: rgba(255, 215, 120, 0.1);
-  box-shadow: inset 0 0 0 2px rgba(255, 215, 120, 0.3);
-  animation: day03-slide 240ms ease-out both;
+  border-radius: 6px;
+  font-size: clamp(0.8125rem, 2.4vw, 0.9375rem);
+  color: var(--ink);
+  background: rgba(200, 154, 69, 0.14);
+  border: 1px solid rgba(200, 154, 69, 0.2);
+  animation: day03-rise 240ms ease-out both;
 }
 
-@keyframes day03-slide {
-  0%   { opacity: 0; transform: translateX(-10px); }
-  100% { opacity: 1; transform: none; }
+/* ── the puzzles ─────────────────────────────────────────────────── */
+
+.d3p { display: grid; gap: 14px; justify-items: center; }
+
+.d3p__note {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
 }
 
-@media (max-width: 620px) {
-  .day03__says {
-    right: auto;
-    left: 12px;
-    /* the keys bar is 12px up and about 54px tall, so this clears it */
-    bottom: 84px;
-    width: calc(100% - 24px);
-    font-size: 0.9375rem;
-    padding: 14px 16px;
-  }
-  .day03__says::after { display: none; }
-  .day03__khaled { width: 46vw; }
+.d3p__note b { color: var(--ink); }
 
-  /* the keys bar gets its own strip, with the room above it */
-  .day03__keys { left: 12px; bottom: 12px; }
-}
+.d3p__step { margin: 0; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--ink-soft); }
+.d3p__row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 
-@media (prefers-reduced-motion: reduce) {
-  .day03__khaled { animation: none; }
-  .day03__khaled--talking .day03__head { animation: none; }
-  .day03__says { animation: none; }
-  .day03__list li { animation: none; }
-}
+/* the clock */
+.d3p__clock { width: clamp(130px, 34vw, 164px); height: auto; }
+.d3p__face { fill: #3a2718; stroke: var(--paper-edge); stroke-width: 2; }
+.d3p__tick { fill: #c9b79c; }
+.d3p__hand { stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; }
+.d3p__hand--min { stroke-width: 2.2; stroke: var(--ink-soft); }
+.d3p__pin { fill: var(--gold); }
 
-/* ── the small things that are wrong with the room ───────────────── */
+.d3p__dials { display: flex; gap: 22px; }
 
-.day03__panel {
-  position: absolute;
-  z-index: 6;
-  left: clamp(12px, 5vw, 60px);
-  top: 50%;
-  transform: translateY(-50%);
-  width: min(430px, 60vw);
-  padding: 20px 20px 16px;
-  text-align: center;
-  background: rgba(18, 10, 10, 0.95);
-  box-shadow: 0 0 0 4px #ffd45e, 0 0 0 8px #1a1206, 0 24px 60px rgba(0, 0, 0, 0.7);
-  animation: day03-pop 160ms ease-out both;
-}
-
-.day03__gametitle {
-  margin: 0 0 4px;
-  font-size: clamp(0.875rem, 2.6vw, 1.125rem);
-  letter-spacing: 0.1em;
-  color: #ffd45e;
-}
-
-.day03__gamehint {
-  margin: 0 0 16px;
-  font-size: clamp(0.5625rem, 1.9vw, 0.6875rem);
-  letter-spacing: 0.18em;
-  color: rgba(255, 246, 230, 0.6);
-}
-
-.day03__leave {
-  font: inherit;
-  text-transform: inherit;
-  margin-top: 14px;
-  padding: 8px 14px;
-  font-size: 0.625rem;
-  letter-spacing: 0.18em;
-  cursor: pointer;
-  border: 0;
-  color: rgba(255, 246, 230, 0.7);
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.day03__leave:hover { background: rgba(255, 255, 255, 0.16); }
-
-/* the chandelier */
-
-.day03__candles {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-  align-items: end;
-  padding: 10px 0 4px;
-}
-
-.day03__candle {
+.d3p__dial {
   display: grid;
   justify-items: center;
-  gap: 4px;
-  padding: 0;
-  border: 0;
-  background: none;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.d3p__dial span { font-family: Georgia, serif; font-size: 1.375rem; }
+.d3p__dial small { font-size: 0.5625rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+
+.d3p__dial button {
+  font: inherit;
+  width: 30px;
+  height: 26px;
   cursor: pointer;
+  border-radius: 5px;
+  border: 1px solid var(--paper-edge);
+  background: var(--paper-face);
+  color: var(--ink);
 }
 
-.day03__wax {
-  display: block;
-  width: clamp(10px, 2.4vw, 14px);
-  height: clamp(34px, 7vw, 46px);
-  background: linear-gradient(180deg, #fff6e6, #cdbfa6);
-  box-shadow: inset -3px 0 0 rgba(0, 0, 0, 0.18);
+.d3p__dial button:hover { background: var(--paper-lift); }
+
+/* the books */
+.d3p__books { display: flex; gap: 7px; align-items: flex-end; }
+
+.d3p__book {
+  font: inherit;
+  cursor: pointer;
+  width: clamp(38px, 10vw, 46px);
+  height: clamp(104px, 26vw, 128px);
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  background: linear-gradient(90deg, #8d4a3a, #a95f45 40%, #8d4a3a);
+  color: #ffeedd;
+  display: grid;
+  place-items: center;
+  transition: transform 150ms ease, filter 150ms ease;
 }
 
-.day03__flame {
-  display: block;
-  width: 10px;
-  height: 14px;
-  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-  background: transparent;
-  box-shadow: inset 0 0 0 1px rgba(255, 246, 230, 0.25);
+.d3p__book:nth-child(2n) { background: linear-gradient(90deg, #35543f, #477050 40%, #35543f); }
+.d3p__book:nth-child(3n) { background: linear-gradient(90deg, #3c4a66, #51628a 40%, #3c4a66); }
+.d3p__book span { writing-mode: vertical-rl; font-size: 0.8125rem; letter-spacing: 0.1em; }
+.d3p__book:hover { transform: translateY(-5px); }
+.d3p__book.is-done { filter: grayscale(0.7) brightness(0.8); transform: translateY(8px); cursor: default; }
+
+/* the fire */
+.d3p__grate {
+  position: relative;
+  width: clamp(150px, 42vw, 200px);
+  height: 86px;
+  border-radius: 6px 6px 3px 3px;
+  border: 1px solid var(--paper-edge);
+  background: #1f140d;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 8px;
+  overflow: hidden;
 }
 
-.day03__candle--lit .day03__flame {
-  background: radial-gradient(circle at 50% 65%, #fff6c4 0%, #ffbf3d 55%, #ff7a1a 100%);
-  box-shadow: 0 0 14px 4px rgba(255, 180, 60, 0.75);
+.d3p__log {
+  width: 72%;
+  height: 13px;
+  border-radius: 7px;
+  background: repeating-linear-gradient(90deg, #7a5230 0 6px, #6a452a 6px 12px);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.d3p__log.is-in { opacity: 1; transform: none; }
+
+.d3p__flame {
+  position: absolute;
+  bottom: 18px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 50% 70%, #fff3c4 0%, #ffba3c 45%, #ef6c2a 100%);
+  filter: blur(0.4px);
   animation: day03-flicker 420ms steps(2, end) infinite;
 }
 
+.d3p__grate.is-lit { background: #3a2411; box-shadow: inset 0 -16px 30px rgba(255, 150, 60, 0.45); }
+
 @keyframes day03-flicker {
   0%, 100% { transform: scaleY(1); }
-  50%      { transform: scaleY(1.22); }
+  50%      { transform: scaleY(1.14) scaleX(0.96); }
 }
 
-/* the mirror */
+/* the scales */
+.d3p__scales { position: relative; width: 190px; height: 68px; }
 
-.day03__mirror {
-  position: relative;
-  height: clamp(150px, 28vh, 210px);
-  overflow: hidden;
-  background: linear-gradient(145deg, #4d5a6b 0%, #93a7bb 40%, #5d6b7c 100%);
-  box-shadow: inset 0 0 0 6px #b08a2e, inset 0 0 40px rgba(0, 0, 0, 0.5);
-}
-
-.day03__mirrorshine {
+.d3p__beam {
   position: absolute;
-  left: -30%;
-  top: -40%;
-  width: 40%;
-  height: 180%;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.35) 50%, rgba(255, 255, 255, 0) 100%);
-  transform: rotate(18deg);
-  pointer-events: none;
+  left: 10px;
+  right: 10px;
+  top: 16px;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--gold);
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: center;
+  transition: transform 320ms cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
-.day03__crack {
+.d3p__post {
   position: absolute;
-  width: 26%;
-  height: 5px;
-  padding: 0;
-  border: 0;
+  left: 50%;
+  top: 14px;
+  width: 4px;
+  height: 46px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: #c9b79c;
+}
+
+.d3p__weights { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; }
+
+.d3p__weight {
+  font: inherit;
   cursor: pointer;
-  background:
-    linear-gradient(90deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.2));
-  box-shadow: 0 0 0 1px rgba(10, 12, 16, 0.8), 0 2px 6px rgba(0, 0, 0, 0.5);
-  transition: opacity 240ms ease, transform 240ms ease;
+  width: 42px;
+  height: 36px;
+  border-radius: 5px;
+  border: 1px solid var(--paper-edge);
+  background: var(--paper-face);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
-.day03__crack::after {
-  content: '';
-  position: absolute;
-  left: 30%;
-  top: -7px;
-  width: 44%;
-  height: 5px;
-  transform: rotate(32deg);
-  background: inherit;
-  box-shadow: inherit;
+.d3p__weight.is-on { background: var(--gold); border-color: #8e6a2a; color: #22150a; }
+
+/* the keypad on the door */
+.day03__entry {
+  margin: 4px 0 12px;
+  font-family: Georgia, serif;
+  font-size: clamp(1.75rem, 7vw, 2.25rem);
+  letter-spacing: 0.3em;
+  color: var(--ink);
 }
 
-.day03__crack--mended {
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* the teacups */
-
-.day03__cups {
+.day03__keys {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  padding: 24px 0 6px;
+  gap: 7px;
+  margin-bottom: 14px;
 }
 
-.day03__cup {
-  position: relative;
-  height: clamp(86px, 17vh, 120px);
-  padding: 0;
-  border: 0;
-  background: none;
+.day03__keys button {
+  font: inherit;
+  font-size: 1.0625rem;
   cursor: pointer;
-  transition: transform 520ms cubic-bezier(0.5, 0, 0.3, 1);
+  padding: 12px 0;
+  border-radius: 6px;
+  border: 1px solid var(--paper-edge);
+  background: var(--paper-face);
+  color: var(--ink);
 }
 
-.day03__cupbody {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 72%;
-  height: 72%;
-  margin-left: -36%;
-  border-radius: 46% 46% 12% 12% / 60% 60% 12% 12%;
-  background: linear-gradient(180deg, #fff6e6 0%, #e4d6bd 60%, #bda98a 100%);
-  box-shadow: inset -6px -4px 0 rgba(0, 0, 0, 0.12), 0 8px 0 rgba(0, 0, 0, 0.35);
-  transition: transform 300ms ease;
-}
-
-.day03__cupkey {
-  position: absolute;
-  left: 50%;
-  bottom: 6%;
-  transform: translateX(-50%);
-  font-size: clamp(1.25rem, 4vw, 1.75rem);
-  color: #ffd45e;
-  text-shadow: 0 0 10px rgba(255, 212, 94, 0.8);
-}
-
-/* lifted, so you can see what is under it */
-.day03__cup--up .day03__cupbody {
-  transform: translateY(-46%);
-}
+.day03__keys button:hover { background: var(--paper-lift); }
+.day03__keys button:active { background: var(--gold); color: #22150a; }
 
 @media (max-width: 620px) {
-  .day03__panel {
-    left: 12px;
-    right: 12px;
-    width: auto;
-    top: 42%;
-  }
+  .day03__says { right: 12px; left: 12px; width: auto; bottom: 150px; }
+  .day03__says::after { display: none; }
+  .day03__khaled { width: 40vw; }
+  .day03__tray { right: clamp(14px, 3vw, 34px); flex-wrap: wrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .day03__spot--task .day03__spottag,
-  .day03__candle--lit .day03__flame { animation: none; }
-  .day03__cup { transition: none; }
+  .day03__khaled.is-talking .day03__head,
+  .day03__room.is-here,
+  .day03__candle,
+  .day03__dust span,
+  .d3p__flame { animation: none; }
+  .day03__panel, .day03__card, .day03__says, .day03__list li { animation: none; }
 }
 
-/* While one of the three things is open on the left, he talks from
-   higher up so the two do not sit on top of each other. */
-.day03--busy .day03__says {
-  bottom: auto;
-  top: clamp(14px, 7vh, 70px);
+/* ── the power being out ─────────────────────────────────────────── */
+/*
+  Not a separate set of pictures: the same rooms, drained of light and
+  pushed cold, until the breakers are right. Coming back up takes a
+  moment and a half, which is the best beat in the game.
+*/
+.day03__rooms.is-dark .day03__room {
+  filter: brightness(0.26) saturate(0.35) contrast(1.15) hue-rotate(-12deg);
 }
 
-.day03--busy .day03__says::after {
-  bottom: auto;
-  top: 18px;
+.day03__rooms .day03__room { transition: opacity 620ms ease, transform 500ms ease-out, filter 1400ms ease; }
+
+/* ── the breaker board ───────────────────────────────────────────── */
+
+.d3p__diagram {
+  display: flex;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #1f140d;
+  border: 1px dashed #c9b79c;
 }
+
+.d3p__diagram span {
+  width: 14px;
+  height: 22px;
+  border-radius: 3px;
+  background: #6b4e33;
+  position: relative;
+}
+
+.d3p__diagram span::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.d3p__diagram span.is-up::after { top: 2px; }
+.d3p__diagram span.is-down::after { bottom: 2px; }
+
+.d3p__breakers { display: flex; gap: 10px; }
+
+.d3p__breaker {
+  width: 34px;
+  height: 54px;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 6px;
+  border: 1px solid var(--paper-edge);
+  background: var(--paper-face);
+  position: relative;
+}
+
+.d3p__breaker span {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--ink-soft);
+  bottom: 5px;
+  transition: bottom 140ms ease, background 140ms ease;
+}
+
+.d3p__breaker.is-up span { bottom: 29px; background: var(--gold); }
+
+/* ── the string of lights ────────────────────────────────────────── */
+
+.d3p__string { display: flex; gap: 14px; }
+
+.d3p__bulb {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 50%;
+  border: 1px solid rgba(42, 28, 21, 0.2);
+  opacity: 0.45;
+  transition: opacity 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.d3p__bulb--red { background: #d4453a; }
+.d3p__bulb--green { background: #3f9a55; }
+.d3p__bulb--gold { background: #d8a657; }
+.d3p__bulb--blue { background: #4a7fb5; }
+
+.d3p__bulb:hover { opacity: 0.75; }
+
+.d3p__bulb.is-lit {
+  opacity: 1;
+  transform: scale(1.08);
+  box-shadow: 0 0 22px 6px rgba(255, 210, 130, 0.75);
+}
+
+/* ── the thermometer face ────────────────────────────────────────── */
+
+.d3p__read {
+  font-family: Georgia, serif;
+  font-size: 15px;
+  fill: var(--ink-soft);
+}
+
+/* ── the harder puzzles ─────────────────────────────────────────── */
+/* all of these sit on the cream panel, so they take the dark ink */
+
+/* laying the fire */
+.d3p__steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  width: 100%;
+}
+
+.d3p__stepbtn {
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--ink);
+  background: var(--paper-face);
+  border: 1px solid var(--paper-edge);
+  border-radius: 6px;
+  padding: 10px 8px;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.d3p__stepbtn:hover:not(:disabled) {
+  background: var(--gold);
+  border-color: #8e6a2a;
+  color: #22150a;
+}
+
+.d3p__stepbtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: #241710;
+}
+
+.d3p__built {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--ink);
+  align-self: flex-start;
+}
+
+/* the flue gauge */
+.d3p__heat {
+  position: relative;
+  width: 100%;
+  height: 18px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #9fb4cc, #e8b55e, #d2563c);
+  border: 1px solid var(--paper-edge);
+  overflow: hidden;
+}
+
+.d3p__heatband {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(255, 250, 235, 0.72);
+  border-left: 1px solid rgba(42, 28, 21, 0.4);
+  border-right: 1px solid rgba(42, 28, 21, 0.4);
+}
+
+.d3p__needle {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--ink);
+}
+
+/* the scales, now with two pans */
+.d3p__weight small {
+  display: block;
+  font-size: 0.5rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.65;
+  margin-top: 1px;
+}
+
+.d3p__weight.is-right { background: var(--gold); border-color: #8e6a2a; color: #22150a; }
+.d3p__weight.is-left { background: #9db9d8; border-color: #5c7ea0; color: #16202b; }
+
+/* the tiles on the desk */
+.d3p__tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.d3p__tile2 {
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 6px;
+  border: 1px solid #5c3f28;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0 2px, rgba(255, 214, 150, 0.06) 2px 5px, transparent 5px 10px),
+    linear-gradient(165deg, #5a3c24, #3d2817);
+  box-shadow: inset 0 1px 0 rgba(255, 216, 160, 0.18), 0 2px 5px rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
+  font-size: clamp(1.125rem, 4.5vw, 1.5rem);
+  line-height: 1;
+  transition: background 200ms ease, transform 160ms ease, box-shadow 200ms ease;
+}
+
+.d3p__tile2:hover { transform: translateY(-2px); }
+
+.d3p__tile2.is-up {
+  background: linear-gradient(165deg, #efe2c6, #ddcba6);
+  border-color: #b79b6e;
+  cursor: default;
+}
+
+.d3p__tile2.is-kept { box-shadow: 0 0 0 1px var(--gold), 0 0 14px rgba(200, 154, 69, 0.4); }
+
+.d3p__tile2--snow.is-up span { color: #3b6ea8; }
+.d3p__tile2--star.is-up span { color: #b8860b; }
+.d3p__tile2--tree.is-up span { color: #2f6b3c; }
+.d3p__tile2--bauble.is-up span { color: #a8342c; }
+
+/* the stove gauges */
+.d3p__gauges { display: flex; gap: 10px; width: 100%; }
+
+.d3p__gauge {
+  flex: 1;
+  text-align: center;
+  padding: 9px 6px;
+  border-radius: 6px;
+  background: var(--paper-face);
+  border: 1px solid var(--paper-edge);
+  transition: background 200ms ease, border-color 200ms ease;
+}
+
+.d3p__gauge b {
+  display: block;
+  font-family: Georgia, serif;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.d3p__gauge small {
+  display: block;
+  font-size: 0.5625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+.d3p__gauge.is-right { background: #2f4029; border-color: #7a9a68; }
+
+.d3btn small {
+  display: block;
+  font-size: 0.5625rem;
+  letter-spacing: 0.05em;
+  opacity: 0.7;
+  margin-top: 1px;
+  text-transform: none;
+}
+
+.d3p__bulb--white { background: #e8dcc2; }
+
+
+/* the four boxes on the door, each one labelled with the room it wants */
+.day03__slots {
+  list-style: none;
+  display: flex;
+  gap: 7px;
+  margin: 0 0 14px;
+  padding: 0;
+  counter-reset: slot;
+}
+
+.day03__slots li {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 9px 4px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--paper-edge);
+  background: var(--paper-face);
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+.day03__slots b {
+  font-family: Georgia, serif;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--ink-soft);
+}
+
+.day03__slots small {
+  font-size: 0.5rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  text-align: center;
+  line-height: 1.3;
+}
+
+.day03__slots li.is-in { border-color: var(--gold); background: rgba(200, 154, 69, 0.16); }
+.day03__slots li.is-in b { color: #ffd98a; }

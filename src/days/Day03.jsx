@@ -1,21 +1,23 @@
-// 3 December — locked in DJ Khaled's mansion.
+// 3 December — a night in the chateau.
 //
-// An escape room. Three things in the room are broken, or unlit, or
-// hiding something; put each of them right and you get a major key.
-// Three keys open the door, and the challenge is on the other side.
+// Four rooms, four puzzles, four numbers, and a front door that wants
+// them in an order you are not told until the end. The hall gives you
+// the library, the library the parlour, the parlour the kitchen, and
+// the kitchen finally tells you the order. Everything is drawn fresh
+// each game.
 //
-// He talks the way South Park does Canadians: the top of his head is
-// one picture, the rest of him is another, and the top jumps while he
-// speaks. Both pictures came from Hugo.
+// The rooms are in day03-rooms.js. He is two pictures — head and the
+// rest of him — and the top one jumps while he talks, the way South
+// Park does Canadians. Both came from Hugo.
 //
-// The room is a photograph of the Pabst Mansion drawing room, which is
-// in the public domain (Wikimedia Commons). The room sits in a fixed
-// frame so the things you can click stay on the furniture at any size.
+// The paintings are public domain (Wikimedia Commons): Koekkoek's
+// chateau in winter, Richardson's gothic interior, Pugin's library at
+// Cassiobury, Tissot's fireplace, and a Dutch kitchen scene.
 //
-// The challenge text comes from Editor -> 3 December. Until something
-// is saved there it shows the ab day below.
+// The challenge text comes from Editor -> 3 December.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import room from '../assets/day03-room.jpg'
+import { ROOMS, ORDER, DIGIT_ROOMS, newGame, fuseFlip, DIAL_MOVES } from './day03-rooms.js'
+import chateau from '../assets/day03-chateau.jpg'
 import khaledHead from '../assets/day03-khaled-head.png'
 import khaledBody from '../assets/day03-khaled-body.png'
 import './Day03.css'
@@ -30,340 +32,657 @@ const DEFAULT_ITEMS = [
   '20 russian twists',
 ]
 
-// Everything you can click, as percentages of the photograph. All of
-// it is kept to the left of two thirds across, because he is standing
-// in the right-hand third and nothing should be hiding behind him.
-const SPOTS = [
-  { id: 'chandelier', game: 'candles', digit: 4, x: 22, y: 1, w: 20, h: 20,
-    label: 'The chandelier' },
-  { id: 'mirror', game: 'mirror', digit: 7, x: 44, y: 12, w: 19, h: 24,
-    label: 'The mirror' },
-  { id: 'tray', game: 'cups', digit: 2, x: 14, y: 64, w: 20, h: 16,
-    label: 'The tea tray' },
-  { id: 'fire', x: 44, y: 52, w: 16, h: 18, label: 'The fireplace',
-    miss: 'THE FIRE IS OUT. I LIKE IT COLD. ...ARE YOU COLD? NOT THAT I CARE! HMPH!' },
-  { id: 'window', x: 1, y: 26, w: 11, h: 30, label: 'The window',
-    miss: 'THE WINDOWS ARE SEALED. NOT BECAUSE OF YOU! THEY WERE ALREADY LIKE THAT. NYA.' },
-  { id: 'rug', x: 26, y: 88, w: 28, h: 12, label: 'The rug',
-    miss: 'NOTHING UNDER THE RUG. STOP CRAWLING AROUND! ...IT IS DISTRACTING. MEOW.' },
-]
+// Specks in the candlelight. Fixed, so they do not reshuffle on every
+// render, and slow enough to be almost subliminal.
+const DUST = Array.from({ length: 22 }, (_, i) => ({
+  x: (i * 37) % 100,
+  y: 10 + ((i * 53) % 80),
+  r: 1.5 + ((i * 7) % 5) * 0.7,
+  dur: 16 + ((i * 11) % 14),
+  delay: -((i * 3) % 18),
+}))
 
-// He would like it on the record that he does not care whether you
-// stay or go, and that he has not thought about it at all.
 const MISSES = [
-  'HMPH! DON\u2019T GET THE WRONG IDEA. I LOCK EVERYONE IN. ...MOSTLY.',
-  'W-WHY WOULD I CARE IF YOU ESCAPE? GO ON. LEAVE. ...OR DON\u2019T. NYA.',
-  'YOU ARE NOT EVEN GOOD AT THIS. ...IT IS A LITTLE BIT CUTE. MEOW.',
-  'I AM NOT BLUSHING! THE CHANDELIER IS WARM. HMPH!',
-  'IT IS NOT LIKE I HID THE KEYS SO YOU WOULD STAY LONGER. NYA~',
-  'STOP LOOKING AT ME LIKE THAT! LOOK AT THE FURNITURE. ...MEOW.',
-  'MAJOR KEY: ...I FORGOT IT. YOU DISTRACTED ME! HMPH!',
-  'IF I NEVER SAW YOU AGAIN I WOULD BE FINE. COMPLETELY FINE. BLESS UP. NYA.',
-  'I MADE TEA. NOT FOR YOU! IT WAS ALREADY THERE. HMPH!',
-  'ANOTHER ONE. NOT THAT I AM COUNTING. ...I AM COUNTING. MEOW.',
-  'DON\u2019T TOUCH THAT! ...FINE. TOUCH IT. I DO NOT CARE. NYA~',
-  'HMPH! KEEP SEARCHING THEN. I HAVE NOWHERE TO BE EITHER.',
+  'HMPH! TAKE YOUR TIME. I HAVE NOWHERE TO BE. NYA.',
+  'W-WHY WOULD I HELP? YOU ARE DOING FINE. ...MOSTLY.',
+  'IT IS NOT LIKE I WANT YOU TO STAY LONGER. MEOW.',
+  'I AM NOT WATCHING YOU. I AM WATCHING THE ROOM. HMPH!',
+  'YOU ARE CUTE WHEN YOU ARE LOST. ...FORGET I SAID THAT.',
+  'THE HOUSE IS COLD. NOT THAT I NOTICED YOU SHIVERING. NYA~',
 ]
 
-const FOUND_LINES = [
-  'ANOTHER ONE! ...I MEAN. WHATEVER. HMPH!',
-  'FINE! YOU FOUND ONE. DON\u2019T LOOK SO PLEASED. NYA.',
-  'HMPH. BEGINNER\u2019S LUCK. ...NICE HANDS THOUGH. MEOW.',
+const WINS = [
+  'ANOTHER ONE. ...I MEAN. WHATEVER. HMPH!',
+  'FINE. THAT WAS CLEVER. DO NOT LET IT GO TO YOUR HEAD. NYA.',
+  'HMPH. ANYONE COULD HAVE DONE THAT. ...NOT ANYONE. MEOW.',
 ]
 
-function pick(list, n) { return list[n % list.length] }
+/* ── the six puzzles ────────────────────────────────────────────── */
 
-/* ── the three small things that are wrong with the room ─────────── */
+/** The breaker board. They are crossed: each one drags its neighbours. */
+function Fuses({ start, onSolve, onWrong }) {
+  const [on, setOn] = useState(start)
+  const [throws, setThrows] = useState(0)
+  const onRef = useRef(start)   // so the main switch reads the live board
 
-/** Six candles, all out. Light them. */
-function Candles({ onDone }) {
-  const [lit, setLit] = useState([false, false, false, false, false, false])
-
-  // Updated from the previous value rather than the one captured in
-  // this render: tapping two candles quickly only counted one.
-  function light(i) {
-    setLit((current) => {
-      if (current[i]) return current
-      const next = current.slice()
-      next[i] = true
-      if (next.every(Boolean)) setTimeout(onDone, 420)
-      return next
-    })
+  function flip(i) {
+    const next = fuseFlip(onRef.current, i)
+    onRef.current = next
+    setOn(next)
+    setThrows((n) => n + 1)
   }
 
+  const up = on.filter(Boolean).length
+
   return (
-    <div className="day03__game">
-      <p className="day03__gametitle">LIGHT THE CHANDELIER</p>
-      <p className="day03__gamehint">EVERY CANDLE. TAP THEM.</p>
-      <div className="day03__candles">
-        {lit.map((on, i) => (
+    <div className="d3p">
+      <p className="d3p__note">
+        Somebody crossed the wiring. Throwing one breaker takes the ones
+        either side of it with it. Get all six up.
+      </p>
+
+      <div className="d3p__breakers">
+        {on.map((isUp, i) => (
           <button
             key={i}
             type="button"
-            className={`day03__candle${on ? ' day03__candle--lit' : ''}`}
-            onClick={() => light(i)}
-            aria-label={`Candle ${i + 1}`}
+            className={`d3p__breaker${isUp ? ' is-up' : ''}`}
+            onClick={() => flip(i)}
+            aria-label={`Breaker ${i + 1}`}
           >
-            <span className="day03__flame" />
-            <span className="day03__wax" />
+            <span />
           </button>
         ))}
       </div>
+
+      <p className="d3p__step">{up} of 6 up &middot; {throws} thrown</p>
+
+      <button
+        className="d3btn"
+        type="button"
+        onClick={() => (onRef.current.every(Boolean) ? onSolve() : onWrong())}
+      >
+        Throw the main switch
+      </button>
     </div>
   )
 }
 
-/** A cracked mirror. Press every crack flat. */
-function Mirror({ onDone }) {
-  const cracks = useMemo(() => ([
-    { x: 24, y: 18, r: -24 }, { x: 58, y: 12, r: 38 }, { x: 40, y: 40, r: 8 },
-    { x: 70, y: 52, r: -52 }, { x: 30, y: 66, r: 64 }, { x: 56, y: 78, r: -14 },
-  ]), [])
-  const [gone, setGone] = useState([])
+/** The fire: build it in the right order, then catch the heat window. */
+function Fire({ order, shelf, band, onSolve, onWrong }) {
+  const [done, setDone] = useState([])
+  const [heat, setHeat] = useState(0)
+  const doneRef = useRef([])
+  const built = done.length === order.length
 
-  function mend(i) {
-    setGone((current) => {
-      if (current.includes(i)) return current
-      const next = [...current, i]
-      if (next.length === cracks.length) setTimeout(onDone, 420)
+  // once it is lit the needle climbs and falls, and the card only
+  // takes the writing inside a narrow window of it
+  useEffect(() => {
+    if (!built) return undefined
+    const id = setInterval(() => setHeat((h) => (h + 3) % 200), 40)
+    return () => clearInterval(id)
+  }, [built])
+
+  const reading = heat > 100 ? 200 - heat : heat
+  const inBand = Math.abs(reading - band) <= 5
+
+  function take(step) {
+    if (step !== order[doneRef.current.length]) {
+      doneRef.current = []
+      setDone([])
+      onWrong()
+      return
+    }
+    doneRef.current = [...doneRef.current, step]
+    setDone(doneRef.current)
+  }
+
+  if (!built) {
+    return (
+      <div className="d3p">
+        <p className="d3p__note">
+          Lay it properly or it will not draw. {done.length} of {order.length} &mdash;
+          one wrong move and you start again.
+        </p>
+        <div className="d3p__steps">
+          {shelf.map((step) => (
+            <button
+              key={step}
+              type="button"
+              className={`d3p__stepbtn${done.includes(step) ? ' is-done' : ''}`}
+              disabled={done.includes(step)}
+              onClick={() => take(step)}
+            >
+              {step}
+            </button>
+          ))}
+        </div>
+        <ol className="d3p__built">
+          {done.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      </div>
+    )
+  }
+
+  return (
+    <div className="d3p">
+      <p className="d3p__note">
+        It is drawing. The card wants <b>{band}</b> on the flue gauge &mdash;
+        hold it up at the right moment.
+      </p>
+
+      <div className="d3p__heat">
+        <span className="d3p__heatband" style={{ left: `${band - 5}%`, width: '10%' }} />
+        <span className="d3p__needle" style={{ left: `${reading}%` }} />
+      </div>
+      <p className="d3p__step">gauge: <b>{reading}</b></p>
+
+      <button
+        className="d3btn"
+        type="button"
+        onClick={() => (inBand ? onSolve() : onWrong())}
+      >
+        Hold up the card
+      </button>
+    </div>
+  )
+}
+
+/** The scales: four weights, two pans, and a parcel of unknown weight. */
+function Scales({ weights, target, onSolve, onWrong }) {
+  const [side, setSide] = useState({})   // weight -> 'left' | 'right'
+
+  // the parcel sits on the left, so weights on the left work against you
+  const left = weights.filter((w) => side[w] === 'left').reduce((a, b) => a + b, 0)
+  const right = weights.filter((w) => side[w] === 'right').reduce((a, b) => a + b, 0)
+  const diff = right - left
+  const tilt = Math.max(-12, Math.min(12, (diff - target) * 1.4))
+
+  function cycle(w) {
+    setSide((current) => {
+      const next = { ...current }
+      if (!next[w]) next[w] = 'right'
+      else if (next[w] === 'right') next[w] = 'left'
+      else delete next[w]
       return next
     })
   }
 
   return (
-    <div className="day03__game">
-      <p className="day03__gametitle">THE MIRROR IS CRACKED</p>
-      <p className="day03__gamehint">SMOOTH OUT EVERY CRACK.</p>
-      <div className="day03__mirror">
-        {cracks.map((c, i) => (
-          <button
-            key={i}
-            type="button"
-            className={`day03__crack${gone.includes(i) ? ' day03__crack--mended' : ''}`}
-            style={{ left: `${c.x}%`, top: `${c.y}%`, transform: `rotate(${c.r}deg)` }}
-            onClick={() => mend(i)}
-            aria-label={`Crack ${i + 1}`}
-          />
-        ))}
-        <span className="day03__mirrorshine" aria-hidden="true" />
+    <div className="d3p">
+      <p className="d3p__note">
+        The parcel is <b>{target}</b> and it is sitting on the left pan.
+        You have four weights. Tap one to send it right, again to send it
+        left beside the parcel, again to take it off.
+      </p>
+
+      <div className="d3p__scales" style={{ '--tilt': `${tilt}deg` }} aria-hidden="true">
+        <span className="d3p__beam" />
+        <span className="d3p__post" />
       </div>
+
+      <div className="d3p__weights">
+        {weights.map((w) => (
+          <button
+            key={w}
+            type="button"
+            className={`d3p__weight${side[w] ? ` is-${side[w]}` : ''}`}
+            onClick={() => cycle(w)}
+          >
+            {w}
+            <small>{side[w] === 'left' ? 'left' : side[w] === 'right' ? 'right' : 'off'}</small>
+          </button>
+        ))}
+      </div>
+
+      <p className="d3p__step">
+        left: <b>{target + left}</b> &middot; right: <b>{right}</b>
+      </p>
+      <button
+        className="d3btn"
+        type="button"
+        onClick={() => (diff === target ? onSolve() : onWrong())}
+      >
+        Let go of the beam
+      </button>
     </div>
   )
 }
 
-/**
- * Three teacups, one key. You get to watch where it goes, then they
- * move. Twice. Slowly. It is meant to be winnable.
- */
-function Cups({ onDone, onWrong }) {
-  const [where, setWhere] = useState(() => Math.floor(Math.random() * 3))
-  const [slots, setSlots] = useState([0, 1, 2])   // cup i sits in slot slots[i]
-  const [phase, setPhase] = useState('peek')      // peek | shuffle | pick
-  const timers = useRef([])
+/** The study: four pairs of tiles, face down on the desk. */
+const FACE = { snow: '❄', star: '★', tree: '▲', bauble: '●' }
 
-  const run = useCallback(() => {
+function Pairs({ tiles, onSolve }) {
+  const [up, setUp] = useState([])       // the one or two being looked at
+  const [kept, setKept] = useState([])   // the ones that matched
+  const upRef = useRef([])
+  const keptRef = useRef([])
+  const busy = useRef(false)
+
+  // both lists live in refs as well, so turning tiles over quickly
+  // cannot lose a pair you have already found
+  function turn(i) {
+    if (busy.current || upRef.current.includes(i) || keptRef.current.includes(i)) return
+    const next = [...upRef.current, i]
+    upRef.current = next
+    setUp(next)
+    if (next.length < 2) return
+    const [a, b] = next
+    if (tiles[a] === tiles[b]) {
+      const held = [...keptRef.current, a, b]
+      keptRef.current = held
+      upRef.current = []
+      setKept(held)
+      setUp([])
+      if (held.length === tiles.length) setTimeout(onSolve, 480)
+      return
+    }
+    busy.current = true
+    setTimeout(() => { upRef.current = []; setUp([]); busy.current = false }, 750)
+  }
+
+  return (
+    <div className="d3p">
+      <p className="d3p__note">Turn them over two at a time and find the pairs.</p>
+
+      <div className="d3p__tiles">
+        {tiles.map((face, i) => {
+          const open = up.includes(i) || kept.includes(i)
+          return (
+            <button
+              key={i}
+              type="button"
+              className={`d3p__tile2${open ? ' is-up' : ''}${kept.includes(i) ? ' is-kept' : ''} d3p__tile2--${face}`}
+              onClick={() => turn(i)}
+              aria-label={open ? face : 'face down'}
+            >
+              <span>{open ? FACE[face] : ''}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      <p className="d3p__step">{kept.length / 2} of {tiles.length / 2} pairs</p>
+    </div>
+  )
+}
+
+/** The string of lights: seven flashes, and he wants them backwards. */
+function Lights({ bulbs, sequence, onSolve, onWrong }) {
+  const [phase, setPhase] = useState('watch')      // watch | repeat
+  const [flash, setFlash] = useState(-1)
+  const [at, setAt] = useState(0)
+  const [replays, setReplays] = useState(2)
+  const timers = useRef([])
+  const atRef = useRef(0)
+
+  const play = useCallback(() => {
     timers.current.forEach(clearTimeout)
     timers.current = []
-    setPhase('peek')
-    setSlots([0, 1, 2])
-
-    const swaps = [[0, 1], [1, 2], [0, 2]]
-    const order = swaps.sort(() => Math.random() - 0.5).slice(0, 2)
-
-    timers.current.push(setTimeout(() => setPhase('shuffle'), 1200))
-    order.forEach((pair, n) => {
-      timers.current.push(setTimeout(() => {
-        setSlots((current) => {
-          const next = current.slice()
-          const a = next.indexOf(pair[0])
-          const b = next.indexOf(pair[1])
-          ;[next[a], next[b]] = [next[b], next[a]]
-          return next
-        })
-      }, 1400 + n * 800))
+    setPhase('watch')
+    atRef.current = 0
+    setAt(0)
+    sequence.forEach((colour, i) => {
+      timers.current.push(setTimeout(() => setFlash(bulbs.indexOf(colour)), 500 + i * 580))
+      timers.current.push(setTimeout(() => setFlash(-1), 500 + i * 580 + 330))
     })
-    timers.current.push(setTimeout(() => setPhase('pick'), 1400 + order.length * 800 + 200))
-  }, [])
+    timers.current.push(setTimeout(() => setPhase('repeat'), 620 + sequence.length * 580))
+  }, [bulbs, sequence])
 
   useEffect(() => {
-    run()
+    play()
     return () => timers.current.forEach(clearTimeout)
-  }, [run])
+  }, [play])
 
-  function choose(cup) {
-    if (phase !== 'pick') return
-    if (cup === where) {
-      setPhase('won')
-      setTimeout(onDone, 500)
-    } else {
+  // backwards
+  const wanted = useMemo(() => [...sequence].reverse(), [sequence])
+
+  // the place in the sequence lives in a ref as well, so a quick
+  // double tap cannot read a stale index and count itself wrong
+  function tap(colour) {
+    if (phase !== 'repeat') return
+    if (colour !== wanted[atRef.current]) {
+      atRef.current = 0
+      setAt(0)
       onWrong()
-      setWhere(Math.floor(Math.random() * 3))
-      run()
+      return
     }
+    const next = atRef.current + 1
+    atRef.current = next
+    setAt(next)
+    setFlash(bulbs.indexOf(colour))
+    setTimeout(() => setFlash(-1), 150)
+    if (next === wanted.length) setTimeout(onSolve, 380)
   }
 
   return (
-    <div className="day03__game">
-      <p className="day03__gametitle">WHICH CUP?</p>
-      <p className="day03__gamehint">
-        {phase === 'peek' ? 'WATCH THE KEY.' : phase === 'shuffle' ? 'KEEP WATCHING...' : 'PICK ONE.'}
+    <div className="d3p">
+      <p className="d3p__note">
+        {phase === 'watch'
+          ? 'Watch the string. Seven of them.'
+          : `Now tap it back — last one first. ${at} of ${wanted.length}.`}
       </p>
-      <div className="day03__cups">
-        {[0, 1, 2].map((cup) => (
+      <div className="d3p__string">
+        {bulbs.map((colour, i) => (
           <button
-            key={cup}
+            key={colour}
             type="button"
-            className={`day03__cup${phase === 'peek' && cup === where ? ' day03__cup--up' : ''}${phase === 'won' && cup === where ? ' day03__cup--up' : ''}`}
-            style={{ transform: `translateX(${(slots[cup] - cup) * 100}%)` }}
-            onClick={() => choose(cup)}
-            aria-label={`Cup ${cup + 1}`}
-          >
-            <span className="day03__cupkey" aria-hidden="true">{cup === where ? '⚷' : ''}</span>
-            <span className="day03__cupbody" aria-hidden="true" />
-          </button>
+            className={`d3p__bulb d3p__bulb--${colour}${flash === i ? ' is-lit' : ''}`}
+            onClick={() => tap(colour)}
+            aria-label={colour}
+          />
         ))}
+      </div>
+      {phase === 'repeat' && (
+        <button
+          className="d3btn d3btn--quiet"
+          type="button"
+          disabled={replays === 0}
+          onClick={() => { setReplays((n) => n - 1); play() }}
+        >
+          {replays > 0 ? `Show me again (${replays} left)` : 'No more looks'}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** The stove: two needles, two knobs, and every knob moves both. */
+function Dial({ want, onSolve, onWrong }) {
+  const [heat, setHeat] = useState(0)
+  const [draw, setDraw] = useState(0)
+
+  function turn(dir, key) {
+    const move = DIAL_MOVES[key]
+    setHeat((h) => h + move.heat * dir)
+    setDraw((d) => d + move.draw * dir)
+  }
+
+  const right = heat === want.heat && draw === want.draw
+
+  return (
+    <div className="d3p">
+      <p className="d3p__note">
+        The card behind the glass wants the stove at <b>{want.heat}</b> heat
+        and <b>{want.draw}</b> draw. The two knobs are linked, so neither one
+        moves a needle on its own.
+      </p>
+
+      <div className="d3p__gauges">
+        <div className={`d3p__gauge${heat === want.heat ? ' is-right' : ''}`}>
+          <b>{heat}</b>
+          <small>heat &middot; wants {want.heat}</small>
+        </div>
+        <div className={`d3p__gauge${draw === want.draw ? ' is-right' : ''}`}>
+          <b>{draw}</b>
+          <small>draw &middot; wants {want.draw}</small>
+        </div>
+      </div>
+
+      <div className="d3p__row">
+        <button className="d3btn d3btn--quiet" type="button" onClick={() => turn(1, 'damper')}>
+          Damper open <small>+2 heat, &minus;1 draw</small>
+        </button>
+        <button className="d3btn d3btn--quiet" type="button" onClick={() => turn(-1, 'damper')}>
+          Damper shut <small>&minus;2 heat, +1 draw</small>
+        </button>
+      </div>
+      <div className="d3p__row">
+        <button className="d3btn d3btn--quiet" type="button" onClick={() => turn(1, 'vent')}>
+          Vent open <small>&minus;1 heat, +2 draw</small>
+        </button>
+        <button className="d3btn d3btn--quiet" type="button" onClick={() => turn(-1, 'vent')}>
+          Vent shut <small>+1 heat, &minus;2 draw</small>
+        </button>
+      </div>
+
+      <div className="d3p__row">
+        <button className="d3btn d3btn--quiet" type="button" onClick={() => { setHeat(0); setDraw(0) }}>
+          Back to zero
+        </button>
+        <button className="d3btn" type="button" onClick={() => (right ? onSolve() : onWrong())}>
+          Read it off
+        </button>
       </div>
     </div>
   )
 }
 
+/* ── the day ─────────────────────────────────────────────────────── */
+
 export default function Day03({ secret }) {
-  const [stage, setStage] = useState('brief')   // brief | search | out
-  const [found, setFound] = useState([])
-  const [game, setGame] = useState(null)        // the spot being worked on
-  const [padOpen, setPadOpen] = useState(false)
+  const [stage, setStage] = useState('brief')      // brief | play | out
+  const [game, setGame] = useState(() => newGame())
+  const [room, setRoom] = useState('hall')
+  const [unlocked, setUnlocked] = useState(['hall'])
+  const [solved, setSolved] = useState([])
+  const [panel, setPanel] = useState(null)         // 'puzzle' | 'door'
   const [entry, setEntry] = useState('')
   const [line, setLine] = useState('')
   const [talking, setTalking] = useState(false)
   const [shake, setShake] = useState(false)
+  const [powered, setPowered] = useState(false)
 
-  const missCount = useRef(0)
-  const foundCount = useRef(0)
   const quiet = useRef(null)
+  const missN = useRef(0)
+  const winN = useRef(0)
+  const sceneRef = useRef(null)
+  const firstRoom = useRef(true)
+  const entryRef = useRef('')
 
   const title = secret?.title?.trim() || 'AB DAY'
-  const saved = (secret?.instructions ?? '')
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
+  const saved = (secret?.instructions ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
   const items = saved.length > 0 ? saved : DEFAULT_ITEMS
 
-  const code = useMemo(
-    () => SPOTS.filter((s) => s.digit).map((s) => s.digit).sort((a, b) => a - b).join(''),
-    [],
-  )
+  const hasOrder = solved.includes('porch')
+  const here = ROOMS[room]
 
-  /** Put a line in his mouth, and make his head jump while it is there. */
-  const say = useCallback((text, hold = 3000) => {
+  const say = useCallback((text, hold = 3400) => {
     setLine(text)
     setTalking(true)
     if (quiet.current) clearTimeout(quiet.current)
-    quiet.current = setTimeout(() => setTalking(false), Math.min(hold, 300 + text.length * 46))
+    quiet.current = setTimeout(() => setTalking(false), Math.min(hold, 320 + text.length * 44))
   }, [])
 
   useEffect(() => () => { if (quiet.current) clearTimeout(quiet.current) }, [])
 
-  function begin() {
-    setStage('search')
-    setFound([])
-    setGame(null)
-    setPadOpen(false)
+  // The room shifts a little under the pointer, so it has some depth
+  // to it rather than being a flat picture behind glass.
+  useEffect(() => {
+    if (stage !== 'play') return undefined
+    let frame = 0
+    function move(e) {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        const scene = sceneRef.current
+        if (!scene) return
+        const x = (e.clientX / window.innerWidth - 0.5) * 2
+        const y = (e.clientY / window.innerHeight - 0.5) * 2
+        scene.style.setProperty('--px', `${(-x * 9).toFixed(1)}px`)
+        scene.style.setProperty('--py', `${(-y * 7).toFixed(1)}px`)
+      })
+    }
+    window.addEventListener('mousemove', move)
+    return () => {
+      window.removeEventListener('mousemove', move)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [stage])
+
+  // He has something to say about every room you walk into.
+  useEffect(() => {
+    if (stage !== 'play') return
+    if (firstRoom.current) { firstRoom.current = false; return }
+    const info = ROOMS[room]
+    if (info?.arrive) say(info.arrive, 4200)
+  }, [room, stage, say])
+
+  const begin = useCallback(() => {
+    setGame(newGame())
+    setRoom('hall')
+    setUnlocked(['hall'])
+    setSolved([])
+    setPowered(false)
+    setPanel(null)
+    entryRef.current = ''
     setEntry('')
-    missCount.current = 0
-    foundCount.current = 0
-    setTimeout(() => say('THREE THINGS IN HERE ARE WRONG. FIX THEM, GET A KEY. NOT THAT I WANT YOU TO STAY. HMPH!', 4800), 350)
+    missN.current = 0
+    winN.current = 0
+    firstRoom.current = true
+    setStage('play')
+    setTimeout(() => say('SO YOU CAME IN. THE DOOR LOCKS, AND THE POWER IS OUT. NOT MY FAULT. HMPH!', 4800), 350)
+  }, [say])
+
+  function wrong() {
+    missN.current += 1
+    setShake(true)
+    setTimeout(() => setShake(false), 420)
+    say(MISSES[missN.current % MISSES.length])
   }
 
-  function open(spot) {
-    if (spot.digit && found.includes(spot.digit)) {
-      say('THAT ONE IS DONE! ARE YOU STAYING ON PURPOSE? ...FINE BY ME. NYA~')
-      return
-    }
-    if (spot.game) {
-      setGame(spot)
-      return
-    }
-    missCount.current += 1
-    say(missCount.current % 3 === 0 && spot.miss ? spot.miss : pick(MISSES, missCount.current))
-  }
-
-  function solved(spot) {
-    setGame(null)
-    const next = [...found, spot.digit]
-    setFound(next)
-    foundCount.current += 1
-    if (next.length === 3) {
-      say('F-FINE! THE CODE IS YOUR THREE NUMBERS, SMALLEST FIRST. I AM NOT HELPING. HMPH!', 5200)
-    } else {
-      say(pick(FOUND_LINES, foundCount.current - 1), 3200)
-    }
+  function solve() {
+    const info = ROOMS[room]
+    setSolved((s) => (s.includes(room) ? s : [...s, room]))
+    setPanel(null)
+    if (info.opens) setUnlocked((u) => (u.includes(info.opens) ? u : [...u, info.opens]))
+    if (room === 'hall') setPowered(true)
+    winN.current += 1
+    const brag = room === 'hall'
+      ? 'THERE. LIGHTS. I JUST HATE THE DARK, THAT IS ALL. HMPH!'
+      : WINS[winN.current % WINS.length]
+    say(`${info.solved.toUpperCase()} ${brag}`, 5200)
   }
 
   function tryDoor() {
-    if (found.length < 3) {
-      say(`THREE KEYS. YOU HAVE ${found.length}. ...TAKE YOUR TIME. NO RUSH AT ALL. NYA.`)
+    if (!hasOrder) {
+      say('FOUR NUMBERS AND NO IDEA WHAT ORDER. GO AND FINISH THE HOUSE. NYA~')
       return
     }
-    setPadOpen(true)
-    say('SMALLEST FIRST! DON’T PLAY YOURSELF. ...I MEAN THAT NICELY. MEOW.', 3600)
+    setPanel('door')
+    entryRef.current = ''
+    setEntry('')
+    say('THE ORDER IS ON THE RECIPE CARD. I AM NOT READING IT OUT. HMPH!', 3800)
   }
 
+  // the keypad reads its own ref, so four quick presses cannot all
+  // see the same empty box
   function press(digit) {
-    const next = (entry + digit).slice(0, 3)
+    if (entryRef.current.length >= 4) return
+    const next = entryRef.current + digit
+    entryRef.current = next
     setEntry(next)
-    if (next.length < 3) return
-
-    if (next === code) {
-      say('IT IS OPEN. ...YOU ACTUALLY LEFT? THAT IS FINE. I AM FINE. HMPH!', 4200)
+    if (next.length < 4) return
+    if (next === game.code) {
+      say('IT IS OPEN. ...YOU ARE LEAVING THEN. FINE. I AM FINE. MEOW.', 4200)
       setTimeout(() => setStage('out'), 1100)
     } else {
+      // clear it straight away: if the box kept the wrong code while
+      // the keypad shook, the next press just submitted it all over
+      // again and nothing you typed afterwards could ever be right
+      entryRef.current = ''
+      setEntry('')
       setShake(true)
-      setTimeout(() => setShake(false), 420)
-      setTimeout(() => setEntry(''), 420)
-      say('WRONG! GOOD. ...I MEAN, WHAT A SHAME. TRY AGAIN. NYA~')
+      setTimeout(() => setShake(false), 440)
+      say('WRONG. GOOD. ...I MEAN, WHAT A SHAME. NYA.')
     }
   }
 
-  return (
-    <div className={`day03 day03--${stage}${game || padOpen ? ' day03--busy' : ''}`}>
-      {/* the room sits in a frame of its own shape, so everything you
-          can click stays on the right bit of furniture */}
-      <div className="day03__stage">
-        <div className="day03__frame" style={{ backgroundImage: `url(${room})` }}>
-          <div className="day03__dim" aria-hidden="true" />
+  const found = useMemo(() => ORDER.filter((r) => solved.includes(r)), [solved])
 
-          {stage === 'search' && !game && SPOTS.map((spot) => {
-            const done = spot.digit && found.includes(spot.digit)
-            return (
-              <button
-                key={spot.id}
-                type="button"
-                className={`day03__spot${done ? ' day03__spot--done' : ''}${spot.game ? ' day03__spot--task' : ''}`}
-                style={{ left: `${spot.x}%`, top: `${spot.y}%`, width: `${spot.w}%`, height: `${spot.h}%` }}
-                onClick={() => open(spot)}
-                aria-label={spot.label}
-              >
-                <span className="day03__spottag">{done ? 'DONE' : spot.game ? '!' : '?'}</span>
-              </button>
-            )
-          })}
-        </div>
+  return (
+    <div className={`day03 day03--${stage}`}>
+      {/* every room is loaded and stacked; only the one you are in is
+          at full opacity, so moving between them is a dissolve rather
+          than a jump, and nothing has to load on the way */}
+      <div className={`day03__rooms${powered || stage !== 'play' ? '' : ' is-dark'}`} ref={sceneRef} aria-hidden="true">
+        {ORDER.map((key) => (
+          <div
+            key={key}
+            className={`day03__room${stage === 'play' && room === key ? ' is-here' : ''}`}
+            style={{ backgroundImage: `url(${ROOMS[key].image})` }}
+          />
+        ))}
+        <div
+          className={`day03__room${stage === 'play' ? '' : ' is-here'}`}
+          style={{ backgroundImage: `url(${chateau})` }}
+        />
       </div>
 
-      {stage === 'search' && (
-        <div className="day03__keys" aria-label="Keys found">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className={`day03__key${found[i] ? ' day03__key--got' : ''}`}>
-              {found[i] ? found[i] : '?'}
-            </span>
-          ))}
-          <button className="day03__door" type="button" onClick={tryDoor}>THE DOOR</button>
-        </div>
+      <div className="day03__wash" aria-hidden="true" />
+      <div className="day03__candle" aria-hidden="true" />
+
+      <div className="day03__dust" aria-hidden="true">
+        {DUST.map((d, i) => (
+          <span
+            key={i}
+            style={{
+              left: `${d.x}%`,
+              top: `${d.y}%`,
+              width: `${d.r}px`,
+              height: `${d.r}px`,
+              animationDuration: `${d.dur}s`,
+              animationDelay: `${d.delay}s`,
+            }}
+          />
+        ))}
+      </div>
+
+      {stage === 'play' && (
+        <>
+          <header className="day03__bar">
+            <p className="day03__where">{here.name}</p>
+            <nav className="day03__nav">
+              {ORDER.map((key) => {
+                const open = unlocked.includes(key)
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`day03__door${room === key ? ' is-here' : ''}${open ? '' : ' is-locked'}${solved.includes(key) ? ' is-done' : ''}`}
+                    onClick={() => (open ? setRoom(key) : say('LOCKED. FIND THE KEY. HMPH!'))}
+                  >
+                    {ROOMS[key].name.replace('The ', '')}
+                  </button>
+                )
+              })}
+            </nav>
+          </header>
+
+          <div className="day03__task">
+            <p>{solved.includes(room) ? 'Nothing left in here.' : here.task}</p>
+            {!solved.includes(room) && (
+              <button className="d3btn d3btn--ghost" type="button" onClick={() => setPanel('puzzle')}>
+                Have a look
+              </button>
+            )}
+          </div>
+
+          <footer className="day03__tray">
+            <ul className="day03__numbers">
+              {DIGIT_ROOMS.map((key) => (
+                <li key={key} className={solved.includes(key) ? 'is-known' : ''}>
+                  <b>{solved.includes(key) ? game.digits[key] : '?'}</b>
+                  <small>{ROOMS[key].name.replace('The ', '')}</small>
+                </li>
+              ))}
+            </ul>
+            <button className="d3btn" type="button" onClick={tryDoor}>The front door</button>
+          </footer>
+
+          {hasOrder && (
+            <p className="day03__order">
+              order: {game.codeOrder.map((k) => ROOMS[k].name.replace('The ', '')).join(' · ')}
+            </p>
+          )}
+        </>
       )}
 
-      {/* the man himself */}
+      {/* him */}
       {stage !== 'out' && (
-        <div className={`day03__khaled${talking ? ' day03__khaled--talking' : ''}`} aria-hidden="true">
+        <div className={`day03__khaled${talking ? ' is-talking' : ''}`} aria-hidden="true">
           <img className="day03__body" src={khaledBody} alt="" />
           <img className="day03__head" src={khaledHead} alt="" />
         </div>
@@ -371,57 +690,66 @@ export default function Day03({ secret }) {
 
       {stage !== 'out' && line && <p className="day03__says">{line}</p>}
 
-      {game && (
-        <div className="day03__panel">
-          {game.game === 'candles' && <Candles onDone={() => solved(game)} />}
-          {game.game === 'mirror' && <Mirror onDone={() => solved(game)} />}
-          {game.game === 'cups' && (
-            <Cups
-              onDone={() => solved(game)}
-              onWrong={() => say('WRONG CUP! ...STAY AND TRY AGAIN THEN. IF YOU WANT. MEOW.')}
-            />
-          )}
-          <button className="day03__leave" type="button" onClick={() => setGame(null)}>
-            LEAVE IT
-          </button>
+      {panel === 'puzzle' && stage === 'play' && (
+        <div className={`day03__panel${shake ? ' is-wrong' : ''}`}>
+          <p className="day03__panelname">{here.name}</p>
+          {here.puzzle === 'fuses' && <Fuses start={game.breakers} onSolve={solve} onWrong={wrong} />}
+          {here.puzzle === 'lights' && <Lights bulbs={game.lights.bulbs} sequence={game.lights.sequence} onSolve={solve} onWrong={wrong} />}
+          {here.puzzle === 'dial' && <Dial want={game.dial} onSolve={solve} onWrong={wrong} />}
+          {here.puzzle === 'pairs' && <Pairs tiles={game.pairs} onSolve={solve} />}
+          {here.puzzle === 'fire' && <Fire order={game.fire.order} shelf={game.fire.shelf} band={game.fire.band} onSolve={solve} onWrong={wrong} />}
+          {here.puzzle === 'scales' && <Scales weights={game.scales.weights} target={game.scales.target} onSolve={solve} onWrong={wrong} />}
+          <button className="d3btn d3btn--quiet" type="button" onClick={() => setPanel(null)}>Step back</button>
+        </div>
+      )}
+
+      {panel === 'door' && stage === 'play' && (
+        <div className={`day03__panel day03__panel--door${shake ? ' is-wrong' : ''}`}>
+          <p className="day03__panelname">The front door</p>
+          <p className="d3p__note">Four numbers, in this order.</p>
+          <ol className="day03__slots">
+            {game.codeOrder.map((key, i) => (
+              <li key={key} className={entry.length > i ? 'is-in' : ''}>
+                <b>{entry[i] ?? '·'}</b>
+                <small>{ROOMS[key].name.replace('The ', '')}</small>
+              </li>
+            ))}
+          </ol>
+          <div className="day03__keys">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
+              <button key={d} type="button" onClick={() => press(String(d))}>{d}</button>
+            ))}
+          </div>
+          <div className="d3p__row">
+            <button className="d3btn d3btn--quiet" type="button" onClick={() => { entryRef.current = ''; setEntry('') }}>Clear</button>
+            <button className="d3btn d3btn--quiet" type="button" onClick={() => setPanel(null)}>Step back</button>
+          </div>
         </div>
       )}
 
       {stage === 'brief' && (
         <div className="day03__card">
-          <p className="day03__tag">03 DEC</p>
-          <h1 className="day03__title">KHALED&rsquo;S ESCAPE ROOM</h1>
+          <p className="day03__tag">03 December</p>
+          <h1 className="day03__title">Khaled&rsquo;s Cabin</h1>
           <p className="day03__blurb">
-            YOU ARE LOCKED IN DJ KHALED&rsquo;S DRAWING ROOM. THREE THINGS IN
-            HERE NEED FIXING. EACH ONE IS WORTH A MAJOR KEY. THREE KEYS OPEN
-            THE DOOR.
+            A cabin in the snow with the power out. Six rooms: the first
+            gets the lights back on, four of them hide a number for the
+            door, and the last tells you what order they go in.
           </p>
-          <button className="day03__go" type="button" onClick={begin}>LET ME IN</button>
-        </div>
-      )}
-
-      {padOpen && stage === 'search' && !game && (
-        <div className={`day03__pad${shake ? ' day03__pad--no' : ''}`}>
-          <p className="day03__padline">{entry.padEnd(3, '·')}</p>
-          <div className="day03__digits">
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((d) => (
-              <button key={d} type="button" className="day03__digit" onClick={() => press(String(d))}>{d}</button>
-            ))}
-          </div>
-          <button className="day03__clear" type="button" onClick={() => setEntry('')}>CLEAR</button>
+          <button className="d3btn" type="button" onClick={begin}>Go in</button>
         </div>
       )}
 
       {stage === 'out' && (
         <div className="day03__card day03__card--out">
-          <p className="day03__tag">YOU GOT OUT</p>
+          <p className="day03__tag">Out in the snow</p>
           <h1 className="day03__title">{title}</h1>
           <ul className="day03__list">
             {items.map((item, i) => (
-              <li key={i} style={{ animationDelay: `${i * 70}ms` }}>{item}</li>
+              <li key={i} style={{ animationDelay: `${i * 60}ms` }}>{item}</li>
             ))}
           </ul>
-          <button className="day03__go" type="button" onClick={begin}>LOCK ME BACK IN</button>
+          <button className="d3btn" type="button" onClick={begin}>Go back in</button>
         </div>
       )}
     </div>
