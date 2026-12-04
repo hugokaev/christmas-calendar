@@ -3,35 +3,181 @@
 // A careers portal that takes itself far too seriously:
 //
 //   1. intro     "Thanks for applying..." and a Begin button
-//   2. q0..q2    three values questions, two answers each (placeholders)
+//   2. q0..q4    "personality" sliders: lean towards one statement or the other
 //   3. stage2    the "next stage" screen
 //   4. game      stop the spinning bar inside the target, over and over,
 //                faster each time (see Day04Game below)
 //   5. passed / failed
 //
-// The questions live in QUESTIONS below — swap the text for the real ones.
-import { useCallback, useEffect, useRef, useState } from 'react'
+// The slider questions live in QUESTIONS below.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import '@fontsource/pixelify-sans/400.css'
+import '@fontsource/pixelify-sans/700.css'
+// The drawing with the litter on the ground cut out, plus the cut-out bits,
+// so they can blow about. day04-outside.png is the untouched original.
+import outsideArt from '../assets/day04-outside-bg.png'
+import stickArt from '../assets/day04-ground-stick.png'
+import paperArt from '../assets/day04-ground-paper.png'
+import peelArt from '../assets/day04-ground-peel.png'
 import './Day04.css'
 
 const COMPANY = 'Gabgab Inc.'
-const ROLE = 'Intern (unpaid)'
-
-// Placeholders — change these whenever you decide on the real ones.
-const QUESTIONS = [
-  {
-    text: 'A colleague takes credit for your work in a meeting. What do you do?',
-    options: ['Thank them for the visibility', 'Take credit for theirs back'],
-  },
-  {
-    text: 'Which best describes your relationship with weekends?',
-    options: ['What is a weekend?', 'I am open to giving them up'],
-  },
-  {
-    text: 'Where do you see yourself in five years?',
-    options: ['In your position', 'Still waiting to hear back'],
-  },
+const ROLE = 'Junior Senior Intern (unpaid) (full-time)'
+const TAGLINE = 'We’re like a family (legally distinct)'
+// Scrolls along the top of the site, forever.
+const TICKER = [
+  'Optimising workflows',
+  'Now hiring',
+  'Competitive salary',
+  'Meow meow meow',
 ]
+
+// Each one is a slider between two statements. Slide towards the one you
+// agree with more, or leave it in the middle if you can't decide.
+const QUESTIONS = [
+  { text: 'I see myself as more…', left: 'Efficient', right: 'Lazy' },
+  { text: 'Which describes you better?', left: 'Hard working', right: 'Independent' },
+  { text: 'Which describes you better?', left: 'Like feet', right: 'Have no money' },
+  {
+    text: 'Would you rather…',
+    left: 'Femboy for a day but you have erectile dysfunction',
+    right: 'Loving relationship forever but everyone gets cancer',
+  },
+  { text: 'Which describes you better?', left: 'Loser', right: 'Chud' },
+]
+const SLIDER_STOPS = 3 // stops each side of the middle (7 in all)
+
+// The slider is drawn as pixels on a small grid: a straight track and a
+// round knob that slides along it.
+const SL_W = 64
+const SL_H = 15
+const SL_LEFT = 6 // first stop, in grid pixels
+const SL_RIGHT = 57 // last stop
+const SL_Y = 6 // the track's middle row
+const SL_KNOB_R = 4.6 // radius of the round knob
+
+function stopX(step) {
+  return Math.round(SL_LEFT + ((step + SLIDER_STOPS) * (SL_RIGHT - SL_LEFT)) / (SLIDER_STOPS * 2))
+}
+
+// The knob's pixels around its centre, worked out once.
+const SL_KNOB = (() => {
+  const pixels = []
+  const r = Math.ceil(SL_KNOB_R)
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const d = Math.hypot(dx, dy)
+      if (d > SL_KNOB_R) continue
+      let tone = d > SL_KNOB_R - 1.2 ? 'rim' : 'handle'
+      if (tone === 'handle' && dx + dy <= -3) tone = 'shine' // light from the top left
+      pixels.push({ dx, dy, tone })
+    }
+  }
+  return pixels
+})()
+
+function Day04Slider({ question, onNext }) {
+  const [value, setValue] = useState(0) // −3 … 3, 0 = right in the middle
+  const valueRef = useRef(0)
+  const boxRef = useRef(null)
+  const dragging = useRef(false)
+
+  // Move to a stop, with a little click if it actually moved.
+  function moveTo(next) {
+    const clamped = Math.max(-SLIDER_STOPS, Math.min(SLIDER_STOPS, next))
+    if (clamped === valueRef.current) return
+    valueRef.current = clamped
+    setValue(clamped)
+    tone(1500 + clamped * 70, { ring: 0.03, level: 0.05, overtones: [], type: 'triangle' })
+  }
+
+  // Snap to the stop nearest the pointer.
+  function slideTo(e) {
+    const box = boxRef.current.getBoundingClientRect()
+    const gridX = ((e.clientX - box.left) / box.width) * SL_W - 0.5
+    const per = (SL_RIGHT - SL_LEFT) / (SLIDER_STOPS * 2)
+    moveTo(Math.round((gridX - SL_LEFT) / per) - SLIDER_STOPS)
+  }
+
+  function onKey(e) {
+    const nudge = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]
+    if (!nudge) return
+    e.preventDefault()
+    moveTo(value + nudge)
+  }
+
+  const knobX = stopX(value)
+  const midX = stopX(0)
+  const fillFrom = Math.min(knobX, midX)
+  const fillTo = Math.max(knobX, midX)
+
+  return (
+    <div className="day04__sliderwrap">
+      <div className="day04__ends">
+        <span className={value < 0 ? 'day04__end--on' : ''}>{question.left}</span>
+        <span className={value > 0 ? 'day04__end--on' : ''}>{question.right}</span>
+      </div>
+
+      <div
+        ref={boxRef}
+        className="day04__slider"
+        role="slider"
+        tabIndex={0}
+        aria-label={`${question.left} or ${question.right}`}
+        aria-valuemin={-SLIDER_STOPS}
+        aria-valuemax={SLIDER_STOPS}
+        aria-valuenow={value}
+        onKeyDown={onKey}
+        onPointerDown={(e) => {
+          e.preventDefault()
+          e.currentTarget.setPointerCapture(e.pointerId)
+          e.currentTarget.focus()
+          dragging.current = true
+          slideTo(e)
+        }}
+        onPointerMove={(e) => dragging.current && slideTo(e)}
+        onPointerUp={() => (dragging.current = false)}
+        onPointerCancel={() => (dragging.current = false)}
+      >
+        <svg viewBox={`0 0 ${SL_W} ${SL_H}`} shapeRendering="crispEdges" aria-hidden="true">
+          {/* the track: dark outline, grey inside, yellow from the middle to the knob */}
+          <rect className="day04__px--rim" x={SL_LEFT - 3} y={SL_Y - 2} width={SL_RIGHT - SL_LEFT + 7} height="5" />
+          <rect className="day04__px--face" x={SL_LEFT - 2} y={SL_Y - 1} width={SL_RIGHT - SL_LEFT + 5} height="3" />
+          {value !== 0 && (
+            <rect className="day04__px--fill" x={fillFrom} y={SL_Y - 1} width={fillTo - fillFrom + 1} height="3" />
+          )}
+          {/* a notch under every stop, the middle one a bit longer */}
+          {Array.from({ length: SLIDER_STOPS * 2 + 1 }, (_, i) => (
+            <rect
+              key={i}
+              className="day04__notch--off"
+              x={stopX(i - SLIDER_STOPS)}
+              y={SL_Y + 5}
+              width="1"
+              height={i === SLIDER_STOPS ? 4 : 3}
+            />
+          ))}
+          {/* the round knob */}
+          {SL_KNOB.map((p) => (
+            <rect
+              key={`${p.dx},${p.dy}`}
+              className={`day04__px--${p.tone}`}
+              x={knobX + p.dx}
+              y={SL_Y + p.dy}
+              width="1"
+              height="1"
+            />
+          ))}
+        </svg>
+      </div>
+
+      <button type="button" className="day04__btn" onClick={onNext}>
+        Next
+      </button>
+    </div>
+  )
+}
 
 // ── The game ────────────────────────────────────────────────────────
 //
@@ -170,9 +316,315 @@ function thwack() {
   tone(1800, { ring: 0.04, level: 0.1, overtones: [], type: 'triangle' }) // the snap
 }
 
+// The big blows for beating the dial: deeper, louder and longer each time
+// (power 1, 2, 3).
+function heavyThwack(power) {
+  const weight = 55 - power * 8
+  tone(weight, { ring: 0.8 + power * 0.35, level: 0.45 + power * 0.12, overtones: [[1.5, 0.5], [2, 0.3]] })
+  tone(weight / 2, { ring: 0.6 + power * 0.3, level: 0.3 + power * 0.1, overtones: [] }) // the rumble
+  tone(140 - power * 15, { ring: 0.25, level: 0.25, overtones: [[0.5, 0.8]], type: 'square' }) // the crack
+  tone(1800, { ring: 0.05, level: 0.12, overtones: [], type: 'triangle' }) // the snap
+  if (power >= 3) tone(40, { ring: 1.6, level: 0.5, overtones: [[1.5, 0.3]], delay: 0.08 }) // aftershock
+}
+
 // A heavy landing.
 function thud() {
   tone(90, { ring: 0.5, level: 0.5, overtones: [[1.5, 0.4]] })
+}
+
+// The little brass bell over a shop door: a few quick, uneven jingles.
+// The odd overtones (2.76×, 5.4×) are what make it sound like a bell.
+const BELL_FREQ = 2350 // Hz
+function doorBell() {
+  const bell = [[2.76, 0.35], [5.4, 0.12]]
+  tone(BELL_FREQ, { ring: 1.4, level: 0.16, overtones: bell })
+  tone(BELL_FREQ * 1.06, { ring: 1.1, level: 0.1, overtones: bell, delay: 0.11 })
+  tone(BELL_FREQ * 0.97, { ring: 0.9, level: 0.07, overtones: bell, delay: 0.24 })
+  tone(BELL_FREQ * 1.03, { ring: 0.7, level: 0.04, overtones: bell, delay: 0.4 })
+}
+
+// One keyboard key: a 25 ms tick of noise, filtered so it sounds like
+// plastic. `big` is the space bar (lower). `at` is an audio-clock time,
+// or leave it out for "now".
+let keyBuffer = null
+function keyClick({ at, level = 0.05, pan = 0, big = false } = {}) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)()
+    if (audio.state === 'suspended') audio.resume()
+    if (!keyBuffer) {
+      keyBuffer = audio.createBuffer(1, Math.floor(audio.sampleRate * 0.025), audio.sampleRate)
+      const data = keyBuffer.getChannelData(0)
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+    }
+    const when = at ?? audio.currentTime
+    const src = audio.createBufferSource()
+    src.buffer = keyBuffer
+    src.playbackRate.value = between(0.8, 1.2)
+    const filter = audio.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.frequency.value = big ? between(700, 1000) : between(1800, 3200)
+    filter.Q.value = 1.2
+    const gain = audio.createGain()
+    gain.gain.setValueAtTime(level * between(0.5, 1) * (big ? 1.3 : 1), when)
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.03)
+    let chain = src.connect(filter).connect(gain)
+    if (audio.createStereoPanner) {
+      const panner = audio.createStereoPanner()
+      panner.pan.value = pan
+      chain = chain.connect(panner)
+    }
+    chain.connect(audio.destination)
+    src.start(when)
+  } catch {
+    // No sound available.
+  }
+}
+
+// A quiet office: somebody, somewhere, typing. Short bursts of soft key
+// clicks with long pauses between, each burst from a slightly different
+// spot left or right, like different desks. Returns a function to stop it.
+const OFFICE_LEVEL = 0.025 // very quiet on purpose
+const OFFICE_PAUSE_MS = [2500, 9000] // silence between bursts
+const OFFICE_BURST_KEYS = [4, 22] // keys per burst
+function startOffice() {
+  let timer
+  let stopped = false
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)()
+
+    function burst() {
+      if (stopped) return
+      const pan = between(-0.6, 0.6)
+      const keys = Math.round(between(...OFFICE_BURST_KEYS))
+      let at = audio.currentTime + 0.05
+      for (let i = 0; i < keys; i++) {
+        keyClick({ at, level: OFFICE_LEVEL, pan, big: Math.random() < 0.15 })
+        at += between(0.07, 0.2) + (Math.random() < 0.1 ? between(0.2, 0.5) : 0) // the odd hesitation
+      }
+      const burstMs = (at - audio.currentTime) * 1000
+      timer = setTimeout(burst, burstMs + between(...OFFICE_PAUSE_MS))
+    }
+    timer = setTimeout(burst, between(1200, 3000))
+  } catch {
+    // No sound available.
+  }
+  return function stopOffice() {
+    stopped = true
+    clearTimeout(timer)
+  }
+}
+
+// The street: a car going by every so often, swooshing from one side to the
+// other, and now and then somebody beeps their horn. Returns a function that
+// fades it all out and stops it.
+const CAR_LEVEL = 0.06
+const HONK_LEVEL = 0.03
+const CAR_GAP_S = [4, 13] // seconds between cars
+const HONK_CHANCE = 0.3 // share of cars that beep
+function startStreet() {
+  let timer
+  let stopped = false
+  let out = null
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)()
+    out = audio.createGain()
+    out.gain.value = 1
+    out.connect(audio.destination)
+
+    // Two seconds of rumbly noise for the tyres, looped.
+    const road = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate)
+    const data = road.getChannelData(0)
+    let last = 0
+    for (let i = 0; i < data.length; i++) {
+      last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04
+      data[i] = last * 3
+    }
+
+    // A beep (or two) of a car horn, from where the car is.
+    function honk(at, pan) {
+      const times = Math.random() < 0.5 ? [0] : [0, 0.22]
+      const pitch = between(0.85, 1.15)
+      for (const t of times) {
+        const len = t === 0 && times.length === 1 ? between(0.25, 0.5) : 0.14
+        const gain = audio.createGain()
+        gain.gain.setValueAtTime(0.0001, at + t)
+        gain.gain.exponentialRampToValueAtTime(HONK_LEVEL, at + t + 0.02)
+        gain.gain.setValueAtTime(HONK_LEVEL, at + t + len)
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + t + len + 0.05)
+        const muffle = audio.createBiquadFilter()
+        muffle.type = 'lowpass'
+        muffle.frequency.value = 1800
+        let chain = muffle.connect(gain)
+        if (audio.createStereoPanner) {
+          const p = audio.createStereoPanner()
+          p.pan.value = pan
+          chain = chain.connect(p)
+        }
+        chain.connect(out)
+        for (const f of [392 * pitch, 494 * pitch]) {
+          const osc = audio.createOscillator()
+          osc.type = 'square'
+          osc.frequency.value = f
+          osc.connect(muffle)
+          osc.start(at + t)
+          osc.stop(at + t + len + 0.1)
+        }
+      }
+    }
+
+    function car() {
+      if (stopped) return
+      const now = audio.currentTime + 0.05
+      const dur = between(3, 5.5) // seconds from faint to gone
+      const mid = now + dur * between(0.45, 0.55) // when it's right in front
+      const dir = Math.random() < 0.5 ? -1 : 1 // left→right or right→left
+      const loud = CAR_LEVEL * between(0.6, 1.2)
+
+      // Swells as it comes, fades as it goes.
+      const gain = audio.createGain()
+      gain.gain.setValueAtTime(0.0001, now)
+      gain.gain.exponentialRampToValueAtTime(loud, mid)
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur)
+
+      // Brighter up close, muffled far away.
+      const distance = audio.createBiquadFilter()
+      distance.type = 'lowpass'
+      distance.frequency.setValueAtTime(300, now)
+      distance.frequency.exponentialRampToValueAtTime(1400, mid)
+      distance.frequency.exponentialRampToValueAtTime(300, now + dur)
+
+      let chain = distance.connect(gain)
+      if (audio.createStereoPanner) {
+        const p = audio.createStereoPanner()
+        p.pan.setValueAtTime(-0.9 * dir, now)
+        p.pan.linearRampToValueAtTime(0.9 * dir, now + dur)
+        chain = chain.connect(p)
+      }
+      chain.connect(out)
+
+      // Tyres on the road.
+      const tyres = audio.createBufferSource()
+      tyres.buffer = road
+      tyres.loop = true
+      tyres.connect(distance)
+      tyres.start(now, Math.random() * 2)
+      tyres.stop(now + dur + 0.1)
+
+      // The engine hum, dropping in pitch as it passes (the "neeeoww").
+      const engine = audio.createOscillator()
+      const engineLevel = audio.createGain()
+      engine.type = 'sawtooth'
+      const hz = between(70, 115)
+      engine.frequency.setValueAtTime(hz * 1.08, now)
+      engine.frequency.linearRampToValueAtTime(hz * 1.04, mid - 0.15)
+      engine.frequency.linearRampToValueAtTime(hz * 0.94, mid + 0.15)
+      engine.frequency.linearRampToValueAtTime(hz * 0.92, now + dur)
+      engineLevel.gain.value = 0.25
+      engine.connect(engineLevel).connect(distance)
+      engine.start(now)
+      engine.stop(now + dur + 0.1)
+
+      if (Math.random() < HONK_CHANCE) honk(mid - between(0.6, 0.1), 0.5 * dir * between(-1, 1))
+
+      timer = setTimeout(car, (dur * 0.5 + between(...CAR_GAP_S)) * 1000)
+    }
+    timer = setTimeout(car, between(1500, 4000))
+  } catch {
+    // No sound available.
+  }
+
+  return function stopStreet(fadeSeconds = 0.3) {
+    if (stopped) return
+    stopped = true
+    clearTimeout(timer)
+    if (!out) return
+    try {
+      const t = audio.currentTime
+      out.gain.setValueAtTime(out.gain.value, t)
+      out.gain.linearRampToValueAtTime(0, t + fadeSeconds)
+      setTimeout(() => out.disconnect(), (fadeSeconds + 0.2) * 1000)
+    } catch {
+      // Already gone.
+    }
+  }
+}
+
+// Wind: soft noise through a filter that slowly drifts. It comes in gusts
+// with near-quiet lulls between them, rather than a constant whoosh. Returns a function that fades it out and stops it.
+const WIND_LEVEL = 0.07
+function startWind() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)()
+    const now = audio.currentTime
+
+    // Two seconds of random noise, looped.
+    const buffer = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate)
+    const data = buffer.getChannelData(0)
+    let last = 0
+    for (let i = 0; i < data.length; i++) {
+      last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02 // softened ("brown") noise
+      data[i] = last * 3.5
+    }
+    const noise = audio.createBufferSource()
+    noise.buffer = buffer
+    noise.loop = true
+
+    // The whistle: a band of the noise that wanders up and down.
+    const filter = audio.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.frequency.value = 500
+    filter.Q.value = 0.8
+    const drift = audio.createOscillator()
+    const driftAmount = audio.createGain()
+    drift.frequency.value = 0.07
+    driftAmount.gain.value = 300
+    drift.connect(driftAmount).connect(filter.frequency)
+
+    // Gusts: the volume rises and falls on two slow, out-of-step waves.
+    const gust = audio.createGain()
+    gust.gain.value = 0.45
+    const gustA = audio.createOscillator()
+    const gustB = audio.createOscillator()
+    const gustAAmount = audio.createGain()
+    const gustBAmount = audio.createGain()
+    gustA.frequency.value = 0.09 // a gust every ~11 s…
+    gustB.frequency.value = 0.031 // …some much bigger than others
+    gustAAmount.gain.value = 0.27
+    gustBAmount.gain.value = 0.18
+    gustA.connect(gustAAmount).connect(gust.gain)
+    gustB.connect(gustBAmount).connect(gust.gain)
+
+    // Fade in gently.
+    const out = audio.createGain()
+    out.gain.setValueAtTime(0.0001, now)
+    out.gain.exponentialRampToValueAtTime(WIND_LEVEL, now + 2.5)
+
+    noise.connect(filter).connect(gust).connect(out).connect(audio.destination)
+    const sources = [noise, drift, gustA, gustB]
+    sources.forEach((s) => s.start(now))
+
+    // Browsers keep sound muted until the first tap or key press.
+    function wake() {
+      if (audio.state === 'suspended') audio.resume()
+    }
+    wake()
+    const events = ['pointerdown', 'keydown']
+    events.forEach((e) => window.addEventListener(e, wake))
+
+    let stopped = false
+    return function stopWind(fadeSeconds = 0.3) {
+      if (stopped) return
+      stopped = true
+      events.forEach((e) => window.removeEventListener(e, wake))
+      const t = audio.currentTime
+      out.gain.cancelScheduledValues(t)
+      out.gain.setValueAtTime(Math.max(out.gain.value, 0.0001), t)
+      out.gain.exponentialRampToValueAtTime(0.0001, t + fadeSeconds)
+      sources.forEach((s) => s.stop(t + fadeSeconds + 0.05))
+    }
+  } catch {
+    return () => {} // No sound available.
+  }
 }
 
 // Up a major chord and ring out.
@@ -434,13 +886,15 @@ function Day04Game({ onEnd }) {
 // Nobody is rejected. Everybody gets the job — on the condition that they
 // do the push-ups. The results screen counts UP to the worst case, then
 // knocks off a chunk for everything you managed:
-const PUSHUPS_START = 100 // where the counter climbs to
-const PUSHUPS_PER_HIT = 3 // knocked off for every hit on your best go
-const PUSHUPS_PER_RETRY = 1 // knocked off for every time you tried again…
-const MAX_PERSISTENCE_DISCOUNT = 5 // …up to this many
-const PUSHUPS_DIAL_DEFEATED = 30 // knocked off if you actually beat the dial
-const LUCK_MIN = 1 // and a random amount, for no reason at all
-const LUCK_MAX = 5
+const PUSHUPS_START = 250 // where the counter climbs to
+const PUSHUPS_PER_HIT = 8 // knocked off for every hit on your best go
+const PUSHUPS_PER_RETRY = 3 // knocked off for every time you tried again…
+const MAX_PERSISTENCE_DISCOUNT = 15 // …up to this many
+// Beating the dial lands as three heavy blows, the last one the heaviest.
+// Even a perfect run (10 hits, max persistence, max luck) leaves 15.
+const PUSHUPS_DIAL_DEFEATED = [35, 40, 50]
+const LUCK_MIN = 5 // and a random amount, for no reason at all
+const LUCK_MAX = 15
 
 const SCORING_MESSAGES = [
   'Scanning application…',
@@ -470,7 +924,11 @@ function billFor(attempts, bestHits) {
     reps: LUCK_MIN + Math.floor(Math.random() * (LUCK_MAX - LUCK_MIN + 1)),
   })
   if (bestHits >= HITS_TO_PASS) {
-    deductions.push({ label: 'Dial defeated', reps: PUSHUPS_DIAL_DEFEATED })
+    deductions.push({
+      label: 'Dial defeated',
+      reps: PUSHUPS_DIAL_DEFEATED.reduce((a, b) => a + b, 0),
+      blows: PUSHUPS_DIAL_DEFEATED,
+    })
   }
   const total = PUSHUPS_START - deductions.reduce((sum, d) => sum + d.reps, 0)
   return { start: PUSHUPS_START, deductions, total }
@@ -534,8 +992,10 @@ function Day04Scoring({ onDone }) {
 // The number rolls up to the worst case and slams down. Then each thing
 // you achieved slides in and chews a chunk off it, with rising clicks, a
 // ping and a burst of sparks. The last number glows green to a fanfare.
-const COUNT_UP_MS = 2200
-const BETWEEN_MS = 900
+const COUNT_UP_MS = 1100 // how long the number takes to climb to the start
+const BETWEEN_MS = 1500 // pause after each line lands, before the next slides in
+const HANG_MS = 1300 // how long a line sits there before it lands
+const ROLL_SLOWDOWN = 1.8 // how much slower the number rolls down on each hit
 
 function makeBurst(count, spread) {
   return {
@@ -610,23 +1070,40 @@ function Day04Results({ bill, onDone }) {
         setStage('deducting')
         setShown(i + 1)
         tone(330, { ring: 0.12, level: 0.12, overtones: [] }) // the line whooshing in
-        await wait(700) // let it hang there a moment before it lands
+        await wait(HANG_MS) // let it hang there a moment before it lands
         if (dead) return
 
         // Smack: the number gets knocked and a "−X" chunk breaks off and falls.
-        const reps = bill.deductions[i].reps
-        thwack()
-        setKnock((k) => k + 1)
-        setImpact(true)
-        setTimeout(() => !dead && setImpact(false), 450)
-        const chunk = { id: Math.random(), text: `−${reps}`, drift: Math.random() * 80 - 40 }
-        setChunks((all) => [...all, chunk])
-        setTimeout(() => !dead && setChunks((all) => all.filter((c) => c !== chunk)), 1300)
+        // Most lines land as one blow; beating the dial lands as several,
+        // each heavier than the last.
+        const blows = bill.deductions[i].blows || [bill.deductions[i].reps]
+        for (let b = 0; b < blows.length; b++) {
+          if (dead) return
+          const reps = blows[b]
+          const heavy = blows.length > 1 ? b + 1 : 0 // 0 = a normal hit, 1–3 = heavier and heavier
+          if (heavy) heavyThwack(heavy)
+          else thwack()
+          setKnock((k) => k + 1)
+          setImpact(heavy || 'normal')
+          setTimeout(() => !dead && setImpact(false), 450 + heavy * 150)
+          const chunk = {
+            id: Math.random(),
+            text: `−${reps}`,
+            drift: Math.random() * 80 - 40,
+            size: 1 + heavy * 0.35,
+          }
+          setChunks((all) => [...all, chunk])
+          setTimeout(() => !dead && setChunks((all) => all.filter((c) => c !== chunk)), 1300)
+          if (heavy) burst(14 + heavy * 10, 70 + heavy * 30)
 
-        const next = current - reps
-        await roll(current, next, 600 + reps * 12, (v, p) => tick(520 + p * 700 + i * 120))
-        if (dead) return
-        current = next
+          const next = current - reps
+          await roll(current, next, (heavy ? 450 : 600 + reps * 12) * ROLL_SLOWDOWN, (v, p) =>
+            tick(520 + p * 700 + i * 120),
+          )
+          if (dead) return
+          current = next
+          if (b < blows.length - 1) await wait(900 + heavy * 300) // wind up for the next one
+        }
         ping(4 + i * 3)
         setPop((p) => p + 1)
         burst(14, 70)
@@ -647,7 +1124,11 @@ function Day04Results({ bill, onDone }) {
   }, [bill])
 
   return (
-    <div className={`day04__results day04__results--${stage}${impact ? ' day04__results--impact' : ''}`}>
+    <div
+      className={`day04__results day04__results--${stage}${
+        impact ? ` day04__results--impact day04__results--impact-${impact}` : ''
+      }`}
+    >
       <p className="day04__eyebrow">Push-ups required</p>
 
       <div className="day04__bignum-wrap">
@@ -657,7 +1138,11 @@ function Day04Results({ bill, onDone }) {
           </span>
         </span>
         {chunks.map((c) => (
-          <span className="day04__chunk" key={c.id} style={{ '--drift': `${c.drift}px` }}>
+          <span
+            className="day04__chunk"
+            key={c.id}
+            style={{ '--drift': `${c.drift}px`, fontSize: `calc(clamp(2rem, 8vw, 3rem) * ${c.size})` }}
+          >
             {c.text}
           </span>
         ))}
@@ -694,8 +1179,304 @@ function Day04Results({ bill, onDone }) {
       )}
       {stage === 'done' && (
         <button type="button" className="day04__btn" onClick={onDone}>
-          Done
+          Accept offer
         </button>
+      )}
+    </div>
+  )
+}
+
+// ── Typed text ──────────────────────────────────────────────────────
+//
+// Types out every bit of text inside it, one letter at a time, like a
+// slow page loading. Buttons stay hidden until the typing finishes.
+// Click anywhere on it to skip ahead.
+const TYPE_MS = 22 // per letter
+const PAGE_LOAD_MS = 450 // blank page before the typing starts
+
+function TypeIn({ children, delay = PAGE_LOAD_MS, onDone }) {
+  const ref = useRef(null)
+  const skip = useRef(null)
+  const [done, setDone] = useState(false)
+  const onDoneRef = useRef(onDone)
+  onDoneRef.current = onDone
+
+  useLayoutEffect(() => {
+    const walker = document.createTreeWalker(ref.current, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) =>
+        n.parentElement.closest('button') || !n.nodeValue.trim()
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_ACCEPT,
+    })
+    const parts = []
+    while (walker.nextNode()) parts.push({ node: walker.currentNode, full: walker.currentNode.nodeValue })
+    parts.forEach((p) => (p.node.nodeValue = ''))
+
+    let i = 0
+    let shown = 0
+    let timer
+    let finished = false
+    function finish() {
+      if (finished) return
+      finished = true
+      clearTimeout(timer)
+      parts.forEach((p) => (p.node.nodeValue = p.full))
+      setDone(true)
+      onDoneRef.current?.()
+    }
+    function tick() {
+      while (i < parts.length && shown >= parts[i].full.length) {
+        i++
+        shown = 0
+      }
+      if (i >= parts.length) return finish()
+      shown++
+      parts[i].node.nodeValue = parts[i].full.slice(0, shown)
+      timer = setTimeout(tick, TYPE_MS)
+    }
+    skip.current = finish
+    timer = setTimeout(tick, delay)
+    return () => {
+      clearTimeout(timer)
+      parts.forEach((p) => (p.node.nodeValue = p.full))
+    }
+  }, [delay])
+
+  return (
+    <div
+      ref={ref}
+      className={`day04-type${done ? '' : ' day04-type--busy'}`}
+      onClick={() => skip.current?.()}
+    >
+      {children}
+    </div>
+  )
+}
+
+// ── The opening ─────────────────────────────────────────────────────
+//
+// Black screen. A line types out (with key clicks), fades away, a second
+// line types out with a long pause in the middle, then a Continue button.
+// Continue fades into the outside scene.
+const OPENING_LINE_1 = 'this day was inspired by my frustrations when applying to a job.'
+const OPENING_LINE_2 = ['why', ' is it like this...'] // a pause between the two parts
+const OPENING_TYPE_MS = 55 // per letter
+const OPENING_PAUSE_MS = 1300 // the "why … " pause
+const OPENING_HOLD_MS = 1600 // how long the first line stays before fading
+const OPENING_FADE_MS = 900
+
+function Day04Opening({ onDone }) {
+  const [line, setLine] = useState(1) // which line is showing
+  const [text, setText] = useState('')
+  const [fading, setFading] = useState(false) // the first line fading out
+  const [ready, setReady] = useState(false) // Continue is showing
+
+  useEffect(() => {
+    let dead = false
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+    async function type(prefix, part) {
+      for (let i = 1; i <= part.length; i++) {
+        if (dead) return
+        setText(prefix + part.slice(0, i))
+        const ch = part[i - 1]
+        if (ch !== ' ') keyClick({ level: 0.05 })
+        else keyClick({ level: 0.05, big: true })
+        await wait(OPENING_TYPE_MS * between(0.6, 1.5) + (/[.,]/.test(ch) ? 200 : 0))
+      }
+    }
+
+    async function run() {
+      await wait(1000) // a moment of black first
+      await type('', OPENING_LINE_1)
+      await wait(OPENING_HOLD_MS)
+      if (dead) return
+      setFading(true)
+      await wait(OPENING_FADE_MS + 500)
+      if (dead) return
+      setFading(false)
+      setLine(2)
+      setText('')
+      await wait(300)
+      await type('', OPENING_LINE_2[0])
+      await wait(OPENING_PAUSE_MS)
+      await type(OPENING_LINE_2[0], OPENING_LINE_2[1])
+      await wait(700)
+      if (!dead) setReady(true)
+    }
+    run()
+    return () => {
+      dead = true
+    }
+  }, [])
+
+  return (
+    <div className="day04-open">
+      <Link className="day04-out__back" to="/">
+        ← Calendar
+      </Link>
+      <p className={`day04-open__line${fading ? ' day04-open__line--gone' : ''}`} key={line}>
+        {text}
+        {!ready && <span className="day04-open__caret" aria-hidden="true" />}
+      </p>
+      {ready && (
+        <button type="button" className="day04-open__go" onClick={onDone}>
+          Continue
+        </button>
+      )}
+    </div>
+  )
+}
+
+// ── The outside scene ───────────────────────────────────────────────
+//
+// Shown before the portal. Click the door → "Apply to job?" → fade to
+// black → the portal fades in.
+//
+// The drawing is src/assets/day04-outside.png (100 × 100 pixels). If you
+// redraw it, move DOOR so the clickable box sits over the door. Turn on
+// SHOW_DOOR_BOX to see the box while you line it up.
+const OUTSIDE_ART = outsideArt // null = a plain placeholder scene
+const OUTSIDE_RATIO = 1 // the drawing's width ÷ height
+const ART_SIZE = 100 // the drawing's width in pixels
+
+// Litter that shuffles in the wind. x, y, w, h are in the drawing's own
+// pixels; each one moves by whole pixels only, so it stays crisp.
+const GROUND_BITS = [
+  { name: 'stick', art: stickArt, x: 7, y: 78, w: 9, h: 11 },
+  { name: 'paper', art: paperArt, x: 61, y: 71, w: 13, h: 11 },
+  { name: 'peel', art: peelArt, x: 83, y: 76, w: 14, h: 19 },
+]
+const DOOR = { left: 16, top: 16, width: 29, height: 51 } // % of the scene
+const SHOW_DOOR_BOX = false
+const FADE_MS = 900
+
+const IDLE_HINT_MS = 10000 // door starts pulsing after this long with no activity
+
+function Day04Outside({ onEnter }) {
+  const [asking, setAsking] = useState(false)
+  const [idle, setIdle] = useState(false)
+  const stopWind = useRef(null)
+
+  // Wind blowing the whole time you're outside.
+  useEffect(() => {
+    stopWind.current = startWind()
+    return () => stopWind.current?.()
+  }, [])
+
+  // Cars going by (and the odd horn) while you're outside.
+  const stopStreet = useRef(null)
+  useEffect(() => {
+    stopStreet.current = startStreet()
+    return () => stopStreet.current?.()
+  }, [])
+
+  // Through the door: the bell jingles and the street fades with the screen.
+  const entered = useRef(false)
+  function enter() {
+    if (entered.current) return // one jingle, even on a double click
+    entered.current = true
+    doorBell()
+    stopWind.current?.(FADE_MS / 1000)
+    stopStreet.current?.(FADE_MS / 1000)
+    onEnter()
+  }
+
+  // Any mouse, touch or key activity resets the timer and stops the pulse.
+  useEffect(() => {
+    let timer
+    function wake() {
+      setIdle(false)
+      clearTimeout(timer)
+      timer = setTimeout(() => setIdle(true), IDLE_HINT_MS)
+    }
+    const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll']
+    events.forEach((e) => window.addEventListener(e, wake, { passive: true }))
+    wake()
+    return () => {
+      clearTimeout(timer)
+      events.forEach((e) => window.removeEventListener(e, wake))
+    }
+  }, [])
+
+  return (
+    <div className="day04-out">
+      <Link className="day04-out__back" to="/">
+        ← Calendar
+      </Link>
+
+      <div
+        className={`day04-out__scene${OUTSIDE_ART ? '' : ' day04-out__scene--placeholder'}`}
+        style={{
+          aspectRatio: OUTSIDE_RATIO,
+          '--ratio': OUTSIDE_RATIO,
+          backgroundImage: OUTSIDE_ART ? `url(${OUTSIDE_ART})` : undefined,
+        }}
+      >
+        {OUTSIDE_ART &&
+          GROUND_BITS.map((bit) => (
+            <img
+              key={bit.name}
+              src={bit.art}
+              alt=""
+              aria-hidden="true"
+              className={`day04-out__bit day04-out__bit--${bit.name}`}
+              style={{
+                left: `${(bit.x / ART_SIZE) * 100}%`,
+                top: `${(bit.y / (ART_SIZE / OUTSIDE_RATIO)) * 100}%`,
+                width: `${(bit.w / ART_SIZE) * 100}%`,
+                height: `${(bit.h / (ART_SIZE / OUTSIDE_RATIO)) * 100}%`,
+                '--px-x': `${100 / bit.w}%`, // one drawing pixel, sideways
+                '--px-y': `${100 / bit.h}%`, // one drawing pixel, up and down
+              }}
+            />
+          ))}
+
+        {!OUTSIDE_ART && (
+          <div className="day04-out__placeholder" aria-hidden="true">
+            <div className="day04-out__building" />
+            <span className="day04-out__sign">JOB CENTRE</span>
+            <div className="day04-out__ground" />
+          </div>
+        )}
+
+        <button
+          type="button"
+          className={`day04-out__door${SHOW_DOOR_BOX ? ' day04-out__door--debug' : ''}${
+            OUTSIDE_ART ? '' : ' day04-out__door--drawn'
+          }${idle && !asking ? ' day04-out__door--hint' : ''}`}
+          style={{
+            left: `${DOOR.left}%`,
+            top: `${DOOR.top}%`,
+            width: `${DOOR.width}%`,
+            height: `${DOOR.height}%`,
+          }}
+          aria-label="Door"
+          onClick={() => setAsking(true)}
+        />
+      </div>
+
+      {asking && (
+        <div className="day04-out__popup-wrap" onClick={() => setAsking(false)}>
+          <div
+            className="day04-out__popup"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <TypeIn delay={0}>
+              <p>Apply to job?</p>
+            </TypeIn>
+            <div className="day04-out__choices">
+              <button type="button" className="day04__btn" onClick={enter} autoFocus>
+                Yes
+              </button>
+              <button type="button" className="day04__retry" onClick={() => setAsking(false)}>
+                Nah
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )
@@ -703,8 +1484,41 @@ function Day04Results({ bill, onDone }) {
 
 // ── The page ────────────────────────────────────────────────────────
 export default function Day04() {
-  // intro | q0 | q1 | q2 | stage2 | game | scoring | offer | hired
+  // opening → outside-in → outside → fading-out → fading-in → inside
+  const [scene, setScene] = useState('opening')
+
+  // Each fade moves on to the next scene by itself.
+  useEffect(() => {
+    const next = { 'outside-in': 'outside', 'fading-out': 'fading-in', 'fading-in': 'inside' }[scene]
+    if (!next) return
+    const t = setTimeout(() => setScene(next), FADE_MS)
+    return () => clearTimeout(t)
+  }, [scene])
+
+  // 'in' = fading to black, 'out' = fading up from black.
+  const black =
+    scene === 'fading-out' ? 'in' : scene === 'fading-in' || scene === 'outside-in' ? 'out' : null
+
+  let page
+  if (scene === 'opening') page = <Day04Opening onDone={() => setScene('outside-in')} />
+  else if (scene === 'outside-in' || scene === 'outside' || scene === 'fading-out')
+    page = <Day04Outside onEnter={() => setScene((s) => (s === 'outside' ? 'fading-out' : s))} />
+  else page = <Day04Portal />
+
+  return (
+    <>
+      {page}
+      {black && <div className={`day04-fade day04-fade--${black}`} aria-hidden="true" />}
+    </>
+  )
+}
+
+function Day04Portal() {
+  // intro | q0 … q4 | stage2 | game | scoring | offer | hired
   const [step, setStep] = useState('intro')
+
+  // Faint office typing in the background the whole time you're applying.
+  useEffect(() => startOffice(), [])
   const [attempt, setAttempt] = useState(0)
   const [gameOver, setGameOver] = useState(null) // { hits, passed } once the dial wins (or you do)
   const [bestHits, setBestHits] = useState(0)
@@ -713,15 +1527,16 @@ export default function Day04() {
 
   const attempts = attempt + 1
   const qIndex = step.startsWith('q') ? Number(step.slice(1)) : null
+  const totalSteps = QUESTIONS.length + 3
   const progress =
     step === 'intro'
       ? 0
       : qIndex !== null
-        ? (qIndex + 1) / 6
+        ? (qIndex + 1) / totalSteps
         : step === 'stage2' || step === 'game'
-          ? 4 / 6
+          ? (QUESTIONS.length + 1) / totalSteps
           : step === 'scoring'
-            ? 5 / 6
+            ? (QUESTIONS.length + 2) / totalSteps
             : 1
 
   function answer() {
@@ -748,125 +1563,178 @@ export default function Day04() {
   }
 
   const onScored = useCallback(() => setStep('offer'), [])
+  const [offerTyped, setOfferTyped] = useState(false)
 
   return (
     <div className="day04">
-      <header className="day04__top">
-        <Link className="day04__back" to="/">
-          ← Calendar
-        </Link>
-        <span className="day04__logo">{COMPANY}</span>
-      </header>
+      <Link className="day04__back" to="/">
+        ← Calendar
+      </Link>
 
-      <main className="day04__card">
-        <p className="day04__role">{ROLE}</p>
-        <div className="day04__progress" aria-hidden="true">
-          <div style={{ width: `${progress * 100}%` }} />
+      {/* A pretend browser window. The X does nothing, on purpose. */}
+      <div className="day04-win">
+        <div className="day04-win__titlebar">
+          <span className="day04-win__tab">{COMPANY} | Careers</span>
+          <button type="button" className="day04-win__x" aria-label="Close" tabIndex={-1}>
+            X
+          </button>
+        </div>
+        <div className="day04-win__nav" aria-hidden="true">
+          <span className="day04-win__navbtn">&lt;</span>
+          <span className="day04-win__navbtn">&gt;</span>
+          <span className="day04-win__url">
+            https://careers.gabgab.inc/apply
+            <span className="day04-win__load" key={step} />
+          </span>
         </div>
 
-        {step === 'intro' && (
-          <section className="day04__step" key="intro">
-            <h1>Thanks for applying.</h1>
-            <p>
-              To determine whether you&rsquo;re a good fit, we will ask a few questions about
-              your character and our company values.
-            </p>
-            <button type="button" className="day04__btn" onClick={() => setStep('q0')}>
-              Begin
-            </button>
-          </section>
-        )}
+        <div className="day04-win__page">
+          <header className="day04__top">
+            <div className="day04__brand">
+              <span className="day04__logo">
+                {COMPANY}
+                <sup>™</sup>
+              </span>
+              <span className="day04__tagline">{TAGLINE}</span>
+            </div>
+            <nav className="day04__fakenav" aria-hidden="true">
+              <span>Synergy</span>
+              <span>Careers</span>
+              <span>Our Feelings</span>
+            </nav>
+          </header>
 
-        {qIndex !== null && (
-          <section className="day04__step" key={step}>
-            <p className="day04__eyebrow">
-              Question {qIndex + 1} of {QUESTIONS.length}
-            </p>
-            <h2>{QUESTIONS[qIndex].text}</h2>
-            <div className="day04__options">
-              {QUESTIONS[qIndex].options.map((opt) => (
-                <button key={opt} type="button" className="day04__option" onClick={answer}>
-                  {opt}
-                </button>
+          <div className="day04__ticker" aria-hidden="true">
+            <div>
+              {[0, 1, 2, 3].map((copy) => (
+                <span key={copy}>
+                  {TICKER.map((t) => (
+                    <span key={t}>★ {t} </span>
+                  ))}
+                </span>
               ))}
             </div>
-          </section>
-        )}
+          </div>
 
-        {step === 'stage2' && (
-          <section className="day04__step" key="stage2">
-            <p className="day04__eyebrow">Stage 2</p>
-            <h2>Reaction assessment</h2>
-            <p>Stop the bar in the green.</p>
-            <button type="button" className="day04__btn" onClick={() => setStep('game')}>
-              Start
-            </button>
-          </section>
-        )}
+          <main className="day04__card">
+            <p className="day04__role">{ROLE}</p>
+            <div className="day04__progress" aria-hidden="true">
+              <div style={{ width: `${progress * 100}%` }} />
+            </div>
 
-        {step === 'game' && (
-          <section className="day04__step" key={`game${attempt}`}>
-            <Day04Game onEnd={onEnd} />
-
-            {gameOver && (
-              <div className="day04__over">
-                <p>
-                  {gameOver.hits} / {HITS_TO_PASS}
-                </p>
-                <div className="day04__overbtns">
-                  {!gameOver.passed && (
-                    <button type="button" className="day04__retry" onClick={retry}>
-                      Play again
-                    </button>
-                  )}
-                  <button type="button" className="day04__btn" onClick={submit}>
-                    Submit application
+            {step === 'intro' && (
+              <section className="day04__step" key="intro">
+                <TypeIn delay={FADE_MS}>
+                  <h1>Thanks for applying.</h1>
+                  <p>
+                    To determine whether you&rsquo;re a good fit, we will ask a few questions about
+                    your character and our company values.
+                  </p>
+                  <button type="button" className="day04__btn" onClick={() => setStep('q0')}>
+                    Begin
                   </button>
-                </div>
-              </div>
+                </TypeIn>
+              </section>
             )}
 
-            <footer className="day04__attempts">
-              <span>
-                Attempt <strong>{attempts}</strong>
-              </span>
-              {!gameOver && (
-                <button type="button" className="day04__retry" onClick={retry}>
-                  ↻ Retry
-                </button>
-              )}
-            </footer>
-          </section>
-        )}
+            {qIndex !== null && (
+              <section className="day04__step" key={step}>
+                <TypeIn>
+                  <p className="day04__eyebrow">
+                    Question {qIndex + 1} of {QUESTIONS.length}
+                  </p>
+                  <h2>{QUESTIONS[qIndex].text}</h2>
+                  <Day04Slider question={QUESTIONS[qIndex]} onNext={answer} />
+                </TypeIn>
+              </section>
+            )}
 
-        {step === 'scoring' && (
-          <section className="day04__step" key="scoring">
-            <Day04Scoring onDone={onScored} />
-          </section>
-        )}
+            {step === 'stage2' && (
+              <section className="day04__step" key="stage2">
+                <TypeIn>
+                  <p className="day04__eyebrow">Stage 2</p>
+                  <h2>Reaction assessment</h2>
+                  <p>Stop the bar in the green.</p>
+                  <button type="button" className="day04__btn" onClick={() => setStep('game')}>
+                    Start
+                  </button>
+                </TypeIn>
+              </section>
+            )}
 
-        {step === 'offer' && (
-          <section className="day04__step" key="offer">
-            <p className="day04__eyebrow">Score</p>
-            <div className="day04__score">
-              <span>{score}</span>
-              <small>/ 100</small>
-            </div>
-            <h2>You got the role.</h2>
-            <p>Conditional on:</p>
+            {step === 'game' && (
+              <section className="day04__step" key={`game${attempt}`}>
+                <Day04Game onEnd={onEnd} />
 
-            <Day04Results bill={bill} onDone={() => setStep('hired')} />
-          </section>
-        )}
+                {gameOver && (
+                  <div className="day04__over">
+                    <p>
+                      {gameOver.hits} / {HITS_TO_PASS}
+                    </p>
+                    <div className="day04__overbtns">
+                      {!gameOver.passed && (
+                        <button type="button" className="day04__retry" onClick={retry}>
+                          Play again
+                        </button>
+                      )}
+                      <button type="button" className="day04__btn" onClick={submit}>
+                        Submit application
+                      </button>
+                    </div>
+                  </div>
+                )}
 
-        {step === 'hired' && (
-          <section className="day04__step" key="hired">
-            <p className="day04__eyebrow">Hired</p>
-            <h2>Welcome to {COMPANY}</h2>
-            <p>Salary: exposure.</p>
-          </section>
-        )}
-      </main>
+                <footer className="day04__attempts">
+                  <span>
+                    Attempt <strong>{attempts}</strong>
+                  </span>
+                  {!gameOver && (
+                    <button type="button" className="day04__retry" onClick={retry}>
+                      ↻ Retry
+                    </button>
+                  )}
+                </footer>
+              </section>
+            )}
+
+            {step === 'scoring' && (
+              <section className="day04__step" key="scoring">
+                <Day04Scoring onDone={onScored} />
+              </section>
+            )}
+
+            {step === 'offer' && (
+              <section className="day04__step day04__step--plain" key="offer">
+                <TypeIn onDone={() => setOfferTyped(true)}>
+                  <p className="day04__eyebrow">Score</p>
+                  <div className="day04__score">
+                    <span>{score}</span>
+                    <small>/ 100</small>
+                  </div>
+                  <h2>You got the role.</h2>
+                  <p>Conditional on:</p>
+                </TypeIn>
+
+                {offerTyped && <Day04Results bill={bill} onDone={() => setStep('hired')} />}
+              </section>
+            )}
+
+            {step === 'hired' && (
+              <section className="day04__step day04__step--plain" key="hired">
+                <TypeIn>
+                  <p className="day04__eyebrow">Hired</p>
+                  <h2>Welcome to {COMPANY}</h2>
+                  <p>Salary: exposure.</p>
+                </TypeIn>
+              </section>
+            )}
+          </main>
+
+          <footer className="day04__footer">
+            GabGab Inc may store toe pictures for up to 120 days for legal reasons
+          </footer>
+        </div>
+      </div>
     </div>
   )
 }

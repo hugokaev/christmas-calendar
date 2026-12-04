@@ -1,151 +1,439 @@
-/* Day 4 — a deadpan corporate careers portal. */
-.day04 {
-  --day04-ink: #1d2433;
-  --day04-muted: #5d6678;
-  --day04-line: #dfe3ea;
-  --day04-brand: #1f4fd1;
-  --day04-good: #19a35b;
-  --day04-bad: #d23c3c;
-  min-height: 100vh;
-  /* The job centre's brick wall and green sign, kept crisp as it scales. */
-  background: #8c0f3a url('../assets/day04-bg.png') center / cover fixed;
-  image-rendering: pixelated;
-  color: var(--day04-ink);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  padding-bottom: 48px;
+/* Day 4 — a deadpan corporate careers portal, in pixel art, inside a pretend browser. */
+.day04,
+.day04-out,
+.day04-open {
+  /* A small, chunky palette. */
+  --day04-ink: #1a1c2c;
+  --day04-muted: #566c86;
+  --day04-line: #1a1c2c;
+  --day04-soft: #c2c3c7;
+  --day04-paper: #f4f4f4;
+  --day04-brand: #3b5dc9;
+  --day04-brand-dark: #29366f;
+  --day04-good: #38b764;
+  --day04-bad: #b13e53;
+  --day04-px: 3px; /* one "pixel" of border */
+  font-family: 'Pixelify Sans', monospace;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
 }
 
+.day04 {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 56px 16px 32px;
+  background: #333c57;
+  color: var(--day04-ink);
+}
+
+/* ── the pretend browser ── */
+.day04-win {
+  max-width: 52rem;
+  margin: 0 auto;
+  background: var(--day04-soft);
+  border: var(--day04-px) solid var(--day04-line);
+  box-shadow: 6px 6px 0 #000;
+}
+
+.day04-win__titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 6px 6px 10px;
+  background: var(--day04-brand-dark);
+  color: #fff;
+}
+
+.day04-win__tab {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.9375rem;
+}
+
+/* Does nothing. That's the joke. */
+.day04-win__x {
+  flex: none;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: var(--day04-bad);
+  border: 2px solid #000;
+  box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.35), inset 3px 3px 0 rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+}
+
+.day04-win__x:active {
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.day04-win__nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-bottom: var(--day04-px) solid var(--day04-line);
+}
+
+.day04-win__navbtn {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--day04-muted);
+  background: var(--day04-paper);
+  border: 2px solid var(--day04-line);
+}
+
+.day04-win__url {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 3px 8px;
+  font-size: 0.875rem;
+  color: var(--day04-muted);
+  background: #fff;
+  border: 2px solid var(--day04-line);
+}
+
+/* The page "loading" each time it changes. */
+.day04-win__load {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--day04-good);
+  animation: day04-load 0.5s steps(8) forwards;
+}
+
+@keyframes day04-load {
+  0% {
+    width: 0;
+    opacity: 1;
+  }
+  90% {
+    width: 100%;
+    opacity: 1;
+  }
+  100% {
+    width: 100%;
+    opacity: 0;
+  }
+}
+
+.day04-win__page {
+  min-height: calc(100vh - 200px);
+  padding-bottom: 32px;
+  background: var(--day04-paper);
+  /* A faint pixel grid, so it feels like a screen. */
+  background-image: linear-gradient(rgba(26, 28, 44, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(26, 28, 44, 0.04) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+/* ── the website inside it ── */
+/* Trying very hard to look like a real company, and not quite managing. */
 .day04__top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  padding: 14px 24px;
+  gap: 8px 16px;
+  padding: 12px 20px;
   background: #fff;
-  border-bottom: 1px solid var(--day04-line);
+  border-bottom: var(--day04-px) solid var(--day04-line);
 }
 
+.day04__brand {
+  display: flex;
+  flex-direction: column;
+}
+
+/* WordArt, basically. */
 .day04__logo {
+  font-size: 1.625rem;
   font-weight: 700;
   color: var(--day04-brand);
+  text-shadow: 2px 2px 0 #ef7d57, 4px 4px 0 #ffcd75;
+  transform: rotate(-2deg);
+  transform-origin: left center;
 }
 
-.day04__portal {
-  font-size: 0.875rem;
+.day04__logo sup {
+  font-size: 0.5em;
+  color: var(--day04-ink);
+  text-shadow: none;
+}
+
+.day04__tagline {
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  font-style: italic;
   color: var(--day04-muted);
 }
 
+.day04__fakenav {
+  display: flex;
+  gap: 14px;
+  font-size: 0.9375rem;
+  color: var(--day04-brand);
+}
+
+.day04__fakenav span {
+  text-decoration: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: #ef7d57;
+}
+
+/* The news ticker nobody asked for. */
+.day04__ticker {
+  overflow: hidden;
+  padding: 4px 0;
+  background: #ffcd75;
+  border-bottom: var(--day04-px) solid var(--day04-line);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.day04__ticker > div {
+  display: inline-flex;
+  animation: day04-ticker 40s linear infinite;
+}
+
+.day04__ticker > div > span {
+  padding-right: 0.5em;
+}
+
+@keyframes day04-ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day04__ticker > div {
+    animation: none;
+  }
+}
+
 .day04__card {
+  position: relative;
   max-width: 36rem;
-  margin: 48px auto 0;
+  margin: 36px auto 0;
   background: #fff;
-  border: 1px solid var(--day04-line);
-  border-radius: 12px;
-  padding: 28px 32px 32px;
-  box-shadow: 0 8px 24px rgba(29, 36, 51, 0.06);
+  border: var(--day04-px) solid var(--day04-line);
+  padding: 24px 28px 28px;
+  box-shadow: 6px 6px 0 var(--day04-ink);
+  transform: rotate(-0.6deg); /* someone hung it slightly wonky */
+}
+
+.day04__footer {
+  max-width: 36rem;
+  margin: 28px auto 0;
+  padding: 0 16px;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--day04-muted);
 }
 
 .day04__role {
   margin: 0 0 12px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--day04-muted);
 }
 
+/* Segmented, like an old loading bar. */
 .day04__progress {
-  height: 6px;
-  background: var(--day04-line);
-  border-radius: 3px;
-  overflow: hidden;
-  margin-bottom: 28px;
+  height: 14px;
+  padding: 2px;
+  background: #fff;
+  border: 2px solid var(--day04-line);
+  margin-bottom: 24px;
 }
 
 .day04__progress > div {
   height: 100%;
-  background: var(--day04-brand);
-  transition: width 0.4s ease;
+  background: repeating-linear-gradient(90deg, var(--day04-brand) 0 8px, transparent 8px 10px);
+  transition: width 0.4s steps(6);
 }
 
 .day04__step {
-  animation: day04-in 0.3s ease;
+  animation: day04-in 0.2s steps(3);
 }
 
 @keyframes day04-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+  }
+}
+
+/* While text types in, the buttons wait their turn. */
+.day04-type--busy button,
+.day04-type--busy [role='slider'] {
+  visibility: hidden;
+}
+
+.day04-type button {
+  animation: day04-pop-in 0.2s steps(3);
+}
+
+@keyframes day04-pop-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
   }
 }
 
 .day04__step h1,
 .day04__step h2 {
   margin: 0 0 14px;
-  line-height: 1.3;
+  line-height: 1.25;
+  font-weight: 700;
 }
 
 .day04__step h1 {
-  font-size: 1.6rem;
+  font-size: 1.75rem;
 }
 
 .day04__step h2 {
-  font-size: 1.25rem;
+  font-size: 1.375rem;
 }
 
 .day04__step p {
-  line-height: 1.55;
-  color: #3a4255;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: #333c57;
 }
 
 .day04__small {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--day04-muted) !important;
 }
 
 .day04__eyebrow {
   margin: 0 0 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--day04-brand) !important;
 }
 
+/* Chunky bevelled buttons that press in. */
 .day04__btn {
   margin-top: 8px;
-  padding: 12px 28px;
+  padding: 10px 26px;
   font: inherit;
-  font-weight: 600;
+  font-size: 1.0625rem;
+  font-weight: 700;
   color: #fff;
   background: var(--day04-brand);
-  border: 0;
-  border-radius: 8px;
+  border: var(--day04-px) solid var(--day04-line);
+  box-shadow: inset -4px -4px 0 var(--day04-brand-dark), inset 4px 4px 0 #5f83e8, 4px 4px 0 var(--day04-ink);
   cursor: pointer;
 }
 
 .day04__btn:hover {
-  background: #183fa8;
+  background: #4a6fe0;
 }
 
-.day04__options {
-  display: grid;
-  gap: 12px;
-  margin-top: 20px;
+.day04__btn:active {
+  transform: translate(4px, 4px);
+  box-shadow: inset 4px 4px 0 var(--day04-brand-dark);
 }
 
-.day04__option {
-  padding: 14px 18px;
-  font: inherit;
+/* The "personality" slider: a straight pixel track with a round knob. */
+.day04__sliderwrap {
+  margin-top: 22px;
+  text-align: center;
+}
+
+.day04__ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 6px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--day04-muted);
+}
+
+.day04__ends span {
+  flex: 1;
   text-align: left;
-  color: var(--day04-ink);
-  background: #fff;
-  border: 1.5px solid var(--day04-line);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
 }
 
-.day04__option:hover,
-.day04__option:focus-visible {
-  border-color: var(--day04-brand);
-  background: #f2f5fd;
+.day04__ends span:last-child {
+  text-align: right;
+}
+
+.day04__end--on {
+  color: var(--day04-brand);
+  text-shadow: 2px 2px 0 #ffcd75;
+}
+
+.day04__slider {
+  width: 100%;
+  aspect-ratio: 64 / 15;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.day04__slider:focus-visible {
+  outline: 3px dashed var(--day04-brand);
+  outline-offset: 4px;
+}
+
+.day04__slider svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.day04__px--rim {
+  fill: var(--day04-ink);
+}
+
+.day04__px--face {
+  fill: var(--day04-soft);
+}
+
+.day04__px--fill {
+  fill: #ffcd75;
+}
+
+.day04__px--handle {
+  fill: var(--day04-brand);
+}
+
+.day04__px--shine {
+  fill: #8fa8f0;
+}
+
+.day04__notch--off {
+  fill: var(--day04-ink);
+}
+
+.day04__sliderwrap .day04__btn {
+  margin-top: 18px;
+}
+
+.day04__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  transform: none;
 }
 
 /* ── the game ── */
@@ -159,8 +447,8 @@
   width: 100%;
   display: flex;
   justify-content: space-between;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 700;
   color: var(--day04-muted);
 }
 
@@ -183,9 +471,13 @@
   height: 100%;
 }
 
+.day04__dial svg {
+  shape-rendering: crispEdges;
+}
+
 .day04__ring {
   fill: none;
-  stroke: #e6e9ef;
+  stroke: var(--day04-soft);
   stroke-width: 22;
 }
 
@@ -198,17 +490,18 @@
 .day04__needle {
   stroke: var(--day04-ink);
   stroke-width: 6;
-  stroke-linecap: round;
+  stroke-linecap: square;
 }
 
 .day04__hub {
   fill: #fff;
   stroke: var(--day04-line);
-  stroke-width: 2;
+  stroke-width: 4;
 }
 
 .day04__count {
-  font-size: 26px;
+  font-family: 'Pixelify Sans', monospace;
+  font-size: 28px;
   font-weight: 700;
   fill: var(--day04-ink);
   text-anchor: middle;
@@ -285,7 +578,7 @@
 
 .day04__gamehint {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--day04-muted) !important;
 }
 
@@ -296,8 +589,8 @@
   align-items: center;
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid var(--day04-line);
-  font-size: 0.875rem;
+  border-top: var(--day04-px) dashed var(--day04-soft);
+  font-size: 1rem;
   color: var(--day04-muted);
 }
 
@@ -308,23 +601,28 @@
 .day04__retry {
   padding: 8px 16px;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--day04-brand);
   background: #fff;
-  border: 1.5px solid var(--day04-brand);
-  border-radius: 8px;
+  border: var(--day04-px) solid var(--day04-line);
+  box-shadow: inset -3px -3px 0 var(--day04-soft), 3px 3px 0 var(--day04-ink);
   cursor: pointer;
 }
 
 .day04__retry:hover {
-  background: #f2f5fd;
+  background: #e8edfb;
+}
+
+.day04__retry:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
 }
 
 /* Game over: the dial stays put, with what to do next underneath. */
 .day04__over {
   margin-top: 16px;
   text-align: center;
-  animation: day04-in 0.3s ease;
+  animation: day04-in 0.2s steps(3);
 }
 
 .day04__over p {
@@ -354,13 +652,12 @@
 }
 
 .day04__spinner {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   margin-bottom: 18px;
-  border: 4px solid var(--day04-line);
-  border-top-color: var(--day04-brand);
-  border-radius: 50%;
-  animation: day04-spin 0.8s linear infinite;
+  background: conic-gradient(var(--day04-brand) 0 25%, var(--day04-soft) 0 100%);
+  border: var(--day04-px) solid var(--day04-line);
+  animation: day04-spin 0.8s steps(4) infinite;
 }
 
 @keyframes day04-spin {
@@ -372,9 +669,9 @@
 .day04__scoremsg {
   min-height: 3em;
   margin: 4px 0 8px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--day04-ink) !important;
-  animation: day04-in 0.3s ease;
+  animation: day04-in 0.2s steps(3);
 }
 
 .day04__progress--ai {
@@ -383,7 +680,7 @@
 }
 
 .day04__progress--ai > div {
-  transition: width 0.2s linear;
+  transition: width 0.2s steps(2);
 }
 
 /* The offer. */
@@ -396,9 +693,10 @@
 
 .day04__score span {
   font-size: 3rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--day04-brand);
   line-height: 1;
+  text-shadow: 3px 3px 0 var(--day04-soft);
 }
 
 .day04__score small {
@@ -436,11 +734,11 @@
   margin-bottom: 18px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border: var(--day04-px) solid var(--day04-line);
   background: var(--day04-good);
   color: #fff;
   font-size: 1.5rem;
-  font-weight: 800;
+  font-weight: 700;
   animation: day04-pop 0.35s cubic-bezier(0.2, 1.8, 0.4, 1);
 }
 
@@ -448,12 +746,12 @@
   margin-top: 18px;
   padding: 14px 36px;
   font-size: 1.0625rem;
-  animation: day04-in 0.3s ease, day04-glow 1.4s ease-in-out 0.3s infinite;
+  animation: day04-in 0.2s steps(3), day04-glow 1.2s steps(2, jump-none) 0.3s infinite;
 }
 
 @keyframes day04-glow {
   50% {
-    box-shadow: 0 0 0 8px rgba(31, 79, 209, 0.18);
+    background: #5f83e8;
   }
 }
 
@@ -475,7 +773,7 @@
   display: inline-block;
   min-width: 2ch;
   font-size: clamp(4.5rem, 18vw, 7rem);
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--day04-ink);
@@ -491,7 +789,7 @@
 
 .day04__results--done .day04__bignum {
   color: var(--day04-good);
-  text-shadow: 0 0 24px rgba(25, 163, 91, 0.45);
+  text-shadow: 5px 5px 0 var(--day04-ink);
   animation: day04-pop 0.6s cubic-bezier(0.2, 2.2, 0.4, 1);
 }
 
@@ -513,6 +811,45 @@
   }
   75% {
     translate: -1px 1px;
+  }
+}
+
+/* The whole results block jolts on the dial's heavy blows, harder each time. */
+.day04__results--impact-1 {
+  animation: day04-quake 0.35s steps(6);
+  --quake: 4px;
+}
+
+.day04__results--impact-2 {
+  animation: day04-quake 0.45s steps(8);
+  --quake: 8px;
+}
+
+.day04__results--impact-3 {
+  animation: day04-quake 0.7s steps(12);
+  --quake: 14px;
+}
+
+@keyframes day04-quake {
+  20% {
+    translate: var(--quake) calc(var(--quake) * -0.5);
+  }
+  40% {
+    translate: calc(var(--quake) * -1) calc(var(--quake) * 0.4);
+  }
+  60% {
+    translate: calc(var(--quake) * 0.6) var(--quake);
+  }
+  80% {
+    translate: calc(var(--quake) * -0.4) calc(var(--quake) * -0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day04__results--impact-1,
+  .day04__results--impact-2,
+  .day04__results--impact-3 {
+    animation: none;
   }
 }
 
@@ -543,7 +880,7 @@
   right: -0.6em;
   top: 0.1em;
   font-size: clamp(2rem, 8vw, 3rem);
-  font-weight: 900;
+  font-weight: 700;
   color: var(--day04-bad);
   pointer-events: none;
   white-space: nowrap;
@@ -577,7 +914,6 @@
   position: absolute;
   left: 0;
   top: 0;
-  border-radius: 2px;
   animation: day04-spark 1s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
 }
 
@@ -603,11 +939,13 @@
   display: flex;
   justify-content: space-between;
   padding: 10px 14px;
-  margin-bottom: 8px;
-  border-radius: 8px;
-  background: #eaf8f0;
-  color: #146c3e;
-  font-weight: 600;
+  margin-bottom: 10px;
+  border: var(--day04-px) solid var(--day04-line);
+  box-shadow: 3px 3px 0 var(--day04-ink);
+  background: #a7f070;
+  color: var(--day04-ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
   animation: day04-slide 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
@@ -652,29 +990,467 @@
 }
 
 @media (max-width: 599px) {
+  .day04 {
+    padding: 52px 8px 16px;
+  }
+
   .day04__card {
-    margin: 20px 16px 0;
-    padding: 22px 20px 24px;
+    margin: 16px 12px 0;
+    padding: 20px 18px 22px;
   }
 }
 
 /* Back to the calendar. It replaces the site's small corner arrow here. */
 .day04__back {
-  padding: 8px 14px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--day04-brand);
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  font-size: 1rem;
+  color: #fff;
   text-decoration: none;
-  border: 1.5px solid var(--day04-line);
-  border-radius: 8px;
+  opacity: 0.85;
 }
 
 .day04__back:hover,
 .day04__back:focus-visible {
-  border-color: var(--day04-brand);
-  background: #f2f5fd;
+  opacity: 1;
+  text-decoration: underline;
 }
 
 body:has(.day04) .backarrow {
   display: none;
+}
+
+/* ── The outside scene, before the portal ───────────────────────── */
+.day04-out {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background: #11131a;
+}
+
+.day04-out__back {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  z-index: 2;
+  color: #fff;
+  text-decoration: none;
+  font-size: 1rem;
+  opacity: 0.85;
+}
+
+.day04-out__back:hover {
+  opacity: 1;
+}
+
+.day04-out__scene {
+  position: relative;
+  width: min(calc(100vw - 32px), calc((100vh - 32px) * var(--ratio, 1)));
+  background: center / cover no-repeat;
+  image-rendering: pixelated;
+  overflow: hidden;
+}
+
+/* Placeholder scene until the drawing is in. */
+.day04-out__scene--placeholder {
+  background: linear-gradient(#5d84c9, #a9c6ea);
+}
+
+.day04-out__placeholder > * {
+  position: absolute;
+}
+
+.day04-out__building {
+  left: 20%;
+  right: 20%;
+  top: 22%;
+  bottom: 14%;
+  background: #8c3a2a;
+  box-shadow: inset 0 0 0 6px #6e2c20;
+}
+
+.day04-out__sign {
+  left: 30%;
+  right: 30%;
+  top: 28%;
+  padding: 1.2% 0;
+  text-align: center;
+  font-weight: 700;
+  font-size: clamp(0.75rem, 2.4vw, 1.75rem);
+  letter-spacing: 0.08em;
+  color: #fff;
+  background: #1c8a4a;
+}
+
+.day04-out__ground {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 14%;
+  background: #5b5f66;
+}
+
+/* Litter on the ground, nudged about by the wind one drawing-pixel at a
+   time (steps, no smooth sliding) so it stays as crisp as the drawing. */
+.day04-out__bit {
+  position: absolute;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation-timing-function: steps(1, end);
+  animation-iteration-count: infinite;
+}
+
+/* Light: skitters along in gusts, with a little hop. */
+.day04-out__bit--stick {
+  animation-name: day04-skitter;
+  animation-duration: 11s;
+}
+
+@keyframes day04-skitter {
+  0%, 38% { translate: 0 0; }
+  41% { translate: var(--px-x) 0; }
+  44% { translate: calc(var(--px-x) * 2) calc(var(--px-y) * -1); }
+  47% { translate: calc(var(--px-x) * 2) 0; }
+  56% { translate: calc(var(--px-x) * 3) 0; }
+  68% { translate: calc(var(--px-x) * 2) 0; }
+  84% { translate: var(--px-x) 0; }
+  100% { translate: 0 0; }
+}
+
+/* Crumpled paper: rocks back and forth, then gets shoved. */
+.day04-out__bit--paper {
+  animation-name: day04-rock;
+  animation-duration: 9s;
+  animation-delay: -3s;
+}
+
+@keyframes day04-rock {
+  0%, 28% { translate: 0 0; }
+  31% { translate: var(--px-x) 0; }
+  34% { translate: 0 0; }
+  37% { translate: var(--px-x) 0; }
+  52% { translate: calc(var(--px-x) * 2) calc(var(--px-y) * -1); }
+  55% { translate: calc(var(--px-x) * 2) 0; }
+  74% { translate: var(--px-x) 0; }
+  100% { translate: 0 0; }
+}
+
+/* Banana peel: too heavy to go anywhere, just twitches. */
+.day04-out__bit--peel {
+  animation-name: day04-twitch;
+  animation-duration: 13s;
+  animation-delay: -6s;
+}
+
+@keyframes day04-twitch {
+  0%, 48% { translate: 0 0; }
+  50% { translate: var(--px-x) 0; }
+  52% { translate: 0 0; }
+  55% { translate: var(--px-x) 0; }
+  59%, 100% { translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day04-out__bit {
+    animation: none;
+  }
+}
+
+/* The clickable door. Invisible over a drawing; a plain door on the placeholder. */
+.day04-out__door {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.day04-out__door--drawn {
+  background: #4a2a17;
+  box-shadow: inset 0 0 0 4px #2e190d;
+}
+
+.day04-out__door--drawn::after {
+  content: '';
+  position: absolute;
+  right: 14%;
+  top: 50%;
+  width: 10%;
+  aspect-ratio: 1;
+  background: #e2b13c;
+}
+
+.day04-out__door:hover {
+  outline: 4px solid #ffd400;
+  outline-offset: 0;
+}
+
+/* After a while with no activity, the door gently pulses a yellow glow. */
+.day04-out__door--hint {
+  animation: day04-door-pulse 1.2s steps(2, jump-none) infinite;
+}
+
+@keyframes day04-door-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 212, 0, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 6px #ffd400;
+  }
+}
+
+/* The placeholder door keeps its frame while pulsing. */
+.day04-out__door--drawn.day04-out__door--hint {
+  animation-name: day04-door-pulse-drawn;
+}
+
+@keyframes day04-door-pulse-drawn {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 4px #2e190d, 0 0 0 0 rgba(255, 212, 0, 0);
+  }
+  50% {
+    box-shadow: inset 0 0 0 4px #2e190d, 0 0 0 6px #ffd400;
+  }
+}
+
+.day04-out__door:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.day04-out__door--debug {
+  outline: 2px dashed #ff0;
+  background: rgba(255, 255, 0, 0.2);
+}
+
+.day04-out__popup-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+  animation: day04-in 0.2s steps(3);
+}
+
+.day04-out__popup {
+  width: min(100%, 22rem);
+  padding: 24px 24px 22px;
+  text-align: center;
+  background: #fff;
+  color: var(--day04-ink);
+  border: var(--day04-px) solid var(--day04-line);
+  box-shadow: 6px 6px 0 #000;
+}
+
+.day04-out__popup p {
+  margin: 0 0 18px;
+  min-height: 1.3em;
+  font-size: 1.625rem;
+  font-weight: 700;
+}
+
+.day04-out__choices {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.day04-out__choices .day04__btn,
+.day04-out__choices .day04__retry {
+  margin-top: 0;
+  padding: 12px 28px;
+}
+
+/* Fade to black between the scene and the portal. */
+.day04-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: #000;
+  pointer-events: all;
+}
+
+.day04-fade--in {
+  animation: day04-fade-in 0.9s steps(6) forwards;
+}
+
+.day04-fade--out {
+  animation: day04-fade-in 0.9s steps(6) reverse forwards;
+}
+
+@keyframes day04-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── The final stage: plain and smooth, not pixel art ─────────────── */
+.day04__step--plain {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: auto;
+  font-smooth: auto;
+}
+
+.day04__step--plain h2 {
+  font-size: 1.25rem;
+}
+
+.day04__step--plain p {
+  font-size: 1rem;
+}
+
+.day04__step--plain .day04__eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.day04__step--plain .day04__score span {
+  font-weight: 800;
+  text-shadow: none;
+}
+
+/* The push-up counter: bold but crisp, digits that don't change width,
+   and no constant shaking while it climbs, so you can read every number. */
+.day04__step--plain .day04__bignum {
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.01em;
+}
+
+.day04__step--plain .day04__results--counting .day04__bignum {
+  color: #d0182f;
+  animation: day04-pop 0.4s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+
+.day04__step--plain .day04__results--done .day04__bignum {
+  text-shadow: 0 0 24px rgba(56, 183, 100, 0.45);
+}
+
+.day04__step--plain .day04__chunk {
+  font-weight: 900;
+}
+
+.day04__step--plain .day04__burst i {
+  border-radius: 2px;
+}
+
+.day04__step--plain .day04__deduction {
+  border: 0;
+  border-radius: 8px;
+  box-shadow: none;
+  background: #eaf8f0;
+  color: #146c3e;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.day04__step--plain .day04__btn {
+  font-size: 1rem;
+  font-weight: 600;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.day04__step--plain .day04__btn:active {
+  transform: none;
+  box-shadow: none;
+}
+
+/* ── The opening: words on a black screen ──────────────────────────── */
+.day04-open {
+  position: relative;
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 24px 24px 120px;
+  background: #000;
+  color: #f4f4f4;
+}
+
+.day04-open__line {
+  max-width: 30rem;
+  margin: 0;
+  text-align: center;
+  font-size: clamp(1.25rem, 4vw, 1.75rem);
+  line-height: 1.5;
+  transition: opacity 0.9s steps(6);
+}
+
+.day04-open__line--gone {
+  opacity: 0;
+}
+
+/* A blinking block cursor while it types. */
+.day04-open__caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.1em;
+  background: #f4f4f4;
+  animation: day04-caret 0.8s steps(1) infinite;
+}
+
+@keyframes day04-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.day04-open__go {
+  position: absolute;
+  left: 50%;
+  bottom: 48px;
+  translate: -50% 0;
+  padding: 10px 28px;
+  font: inherit;
+  font-size: 1.125rem;
+  color: #f4f4f4;
+  background: transparent;
+  border: 3px solid #f4f4f4;
+  cursor: pointer;
+  animation: day04-in 0.6s steps(4);
+}
+
+.day04-open__go:hover,
+.day04-open__go:focus-visible {
+  color: #000;
+  background: #f4f4f4;
+  outline: none;
+}
+
+/* ── A small retro pixel mouse pointer, all through day 4 ──────────── */
+.day04,
+.day04 *,
+.day04-out,
+.day04-out *,
+.day04-open,
+.day04-open * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='26' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='2' height='2' fill='%23000'/%3E%3Crect x='0' y='2' width='2' height='2' fill='%23000'/%3E%3Crect x='2' y='2' width='2' height='2' fill='%23000'/%3E%3Crect x='0' y='4' width='2' height='2' fill='%23000'/%3E%3Crect x='2' y='4' width='2' height='2' fill='%23fff'/%3E%3Crect x='4' y='4' width='2' height='2' fill='%23000'/%3E%3Crect x='0' y='6' width='2' height='2' fill='%23000'/%3E%3Crect x='2' y='6' width='2' height='2' fill='%23fff'/%3E%3Crect x='4' y='6' width='2' height='2' fill='%23fff'/%3E%3Crect x='6' y='6' width='2' height='2' fill='%23000'/%3E%3Crect x='0' y='8' width='2' height='2' fill='%23000'/%3E%3Crect x='2' y='8' width='2' height='2' fill='%23fff'/%3E%3Crect x='4' y='8' width='2' height='2' fill='%23fff'/%3E%3Crect x='6' y='8' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='8' width='2' height='2' fill='%23000'/%3E%3Crect x='0' y='10' width='2' height='2' fill='%23000'/%3E%3Crect x='2' y='10' width='2' height='2' fill='%23fff'/%3E%3Crect x='4' y='10' width='2' height='2' fill='%23fff'/%3E%3Crect x='6' y='10' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='10' width='2' height='2' fill='%23fff'/%3E%3Crect x='10' y='10' width='2' height='2' fill='%23000'/%3E%3Crect x='0' y='12' width='2' height='2' fill='%23000'/%3E%3Crect x='2' y='12' width='2' height='2' fill='%23fff'/%3E%3Crect x='4' y='12' width='2' height='2' fill='%23fff'/%3E%3Crect x='6' y='12' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='12' width='2' height='2' fill='%23fff'/%3E%3Crect x='10' y='12' width='2' height='2' fill='%23fff'/%3E%3Crect x='12' y='12' width='2' height='2' fill='%23000'/%3E%3Crect x='0' y='14' width='2' height='2' fill='%23000'/%3E%3Crect x='2' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='4' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='6' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='10' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='12' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='14' y='14' width='2' height='2' fill='%23000'/%3E%3Crect x='0' y='16' width='2' height='2' fill='%23000'/%3E%3Crect x='2' y='16' width='2' height='2' fill='%23fff'/%3E%3Crect x='4' y='16' width='2' height='2' fill='%23fff'/%3E%3Crect x='6' y='16' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='16' width='2' height='2' fill='%23000'/%3E%3Crect x='10' y='16' width='2' height='2' fill='%23000'/%3E%3Crect x='12' y='16' width='2' height='2' fill='%23000'/%3E%3Crect x='14' y='16' width='2' height='2' fill='%23000'/%3E%3Crect x='16' y='16' width='2' height='2' fill='%23000'/%3E%3Crect x='0' y='18' width='2' height='2' fill='%23000'/%3E%3Crect x='2' y='18' width='2' height='2' fill='%23fff'/%3E%3Crect x='4' y='18' width='2' height='2' fill='%23000'/%3E%3Crect x='6' y='18' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='18' width='2' height='2' fill='%23000'/%3E%3Crect x='0' y='20' width='2' height='2' fill='%23000'/%3E%3Crect x='2' y='20' width='2' height='2' fill='%23000'/%3E%3Crect x='6' y='20' width='2' height='2' fill='%23000'/%3E%3Crect x='8' y='20' width='2' height='2' fill='%23fff'/%3E%3Crect x='10' y='20' width='2' height='2' fill='%23000'/%3E%3Crect x='0' y='22' width='2' height='2' fill='%23000'/%3E%3Crect x='6' y='22' width='2' height='2' fill='%23000'/%3E%3Crect x='8' y='22' width='2' height='2' fill='%23fff'/%3E%3Crect x='10' y='22' width='2' height='2' fill='%23000'/%3E%3Crect x='8' y='24' width='2' height='2' fill='%23000'/%3E%3Crect x='10' y='24' width='2' height='2' fill='%23000'/%3E%3C/svg%3E") 0 0, default;
+}
+
+/* A pointing hand over anything you can click. */
+.day04 a,
+.day04 button:not(:disabled),
+.day04 [role='slider'],
+.day04 .day04__dial,
+.day04-out a,
+.day04-out button,
+.day04-open a,
+.day04-open button {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Crect x='6' y='0' width='2' height='2' fill='%23000'/%3E%3Crect x='8' y='0' width='2' height='2' fill='%23000'/%3E%3Crect x='4' y='2' width='2' height='2' fill='%23000'/%3E%3Crect x='6' y='2' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='2' width='2' height='2' fill='%23fff'/%3E%3Crect x='10' y='2' width='2' height='2' fill='%23000'/%3E%3Crect x='4' y='4' width='2' height='2' fill='%23000'/%3E%3Crect x='6' y='4' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='4' width='2' height='2' fill='%23fff'/%3E%3Crect x='10' y='4' width='2' height='2' fill='%23000'/%3E%3Crect x='4' y='6' width='2' height='2' fill='%23000'/%3E%3Crect x='6' y='6' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='6' width='2' height='2' fill='%23fff'/%3E%3Crect x='10' y='6' width='2' height='2' fill='%23000'/%3E%3Crect x='12' y='6' width='2' height='2' fill='%23000'/%3E%3Crect x='14' y='6' width='2' height='2' fill='%23000'/%3E%3Crect x='4' y='8' width='2' height='2' fill='%23000'/%3E%3Crect x='6' y='8' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='8' width='2' height='2' fill='%23fff'/%3E%3Crect x='10' y='8' width='2' height='2' fill='%23000'/%3E%3Crect x='12' y='8' width='2' height='2' fill='%23fff'/%3E%3Crect x='14' y='8' width='2' height='2' fill='%23fff'/%3E%3Crect x='16' y='8' width='2' height='2' fill='%23000'/%3E%3Crect x='18' y='8' width='2' height='2' fill='%23000'/%3E%3Crect x='2' y='10' width='2' height='2' fill='%23000'/%3E%3Crect x='4' y='10' width='2' height='2' fill='%23000'/%3E%3Crect x='6' y='10' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='10' width='2' height='2' fill='%23fff'/%3E%3Crect x='10' y='10' width='2' height='2' fill='%23000'/%3E%3Crect x='12' y='10' width='2' height='2' fill='%23fff'/%3E%3Crect x='14' y='10' width='2' height='2' fill='%23fff'/%3E%3Crect x='16' y='10' width='2' height='2' fill='%23000'/%3E%3Crect x='18' y='10' width='2' height='2' fill='%23fff'/%3E%3Crect x='20' y='10' width='2' height='2' fill='%23000'/%3E%3Crect x='0' y='12' width='2' height='2' fill='%23000'/%3E%3Crect x='2' y='12' width='2' height='2' fill='%23fff'/%3E%3Crect x='4' y='12' width='2' height='2' fill='%23000'/%3E%3Crect x='6' y='12' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='12' width='2' height='2' fill='%23fff'/%3E%3Crect x='10' y='12' width='2' height='2' fill='%23fff'/%3E%3Crect x='12' y='12' width='2' height='2' fill='%23fff'/%3E%3Crect x='14' y='12' width='2' height='2' fill='%23fff'/%3E%3Crect x='16' y='12' width='2' height='2' fill='%23fff'/%3E%3Crect x='18' y='12' width='2' height='2' fill='%23fff'/%3E%3Crect x='20' y='12' width='2' height='2' fill='%23fff'/%3E%3Crect x='22' y='12' width='2' height='2' fill='%23000'/%3E%3Crect x='0' y='14' width='2' height='2' fill='%23000'/%3E%3Crect x='2' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='4' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='6' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='10' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='12' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='14' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='16' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='18' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='20' y='14' width='2' height='2' fill='%23fff'/%3E%3Crect x='22' y='14' width='2' height='2' fill='%23000'/%3E%3Crect x='2' y='16' width='2' height='2' fill='%23000'/%3E%3Crect x='4' y='16' width='2' height='2' fill='%23fff'/%3E%3Crect x='6' y='16' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='16' width='2' height='2' fill='%23fff'/%3E%3Crect x='10' y='16' width='2' height='2' fill='%23fff'/%3E%3Crect x='12' y='16' width='2' height='2' fill='%23fff'/%3E%3Crect x='14' y='16' width='2' height='2' fill='%23fff'/%3E%3Crect x='16' y='16' width='2' height='2' fill='%23fff'/%3E%3Crect x='18' y='16' width='2' height='2' fill='%23fff'/%3E%3Crect x='20' y='16' width='2' height='2' fill='%23fff'/%3E%3Crect x='22' y='16' width='2' height='2' fill='%23000'/%3E%3Crect x='4' y='18' width='2' height='2' fill='%23000'/%3E%3Crect x='6' y='18' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='18' width='2' height='2' fill='%23fff'/%3E%3Crect x='10' y='18' width='2' height='2' fill='%23fff'/%3E%3Crect x='12' y='18' width='2' height='2' fill='%23fff'/%3E%3Crect x='14' y='18' width='2' height='2' fill='%23fff'/%3E%3Crect x='16' y='18' width='2' height='2' fill='%23fff'/%3E%3Crect x='18' y='18' width='2' height='2' fill='%23fff'/%3E%3Crect x='20' y='18' width='2' height='2' fill='%23000'/%3E%3Crect x='4' y='20' width='2' height='2' fill='%23000'/%3E%3Crect x='6' y='20' width='2' height='2' fill='%23fff'/%3E%3Crect x='8' y='20' width='2' height='2' fill='%23fff'/%3E%3Crect x='10' y='20' width='2' height='2' fill='%23fff'/%3E%3Crect x='12' y='20' width='2' height='2' fill='%23fff'/%3E%3Crect x='14' y='20' width='2' height='2' fill='%23fff'/%3E%3Crect x='16' y='20' width='2' height='2' fill='%23fff'/%3E%3Crect x='18' y='20' width='2' height='2' fill='%23fff'/%3E%3Crect x='20' y='20' width='2' height='2' fill='%23000'/%3E%3Crect x='6' y='22' width='2' height='2' fill='%23000'/%3E%3Crect x='8' y='22' width='2' height='2' fill='%23000'/%3E%3Crect x='10' y='22' width='2' height='2' fill='%23000'/%3E%3Crect x='12' y='22' width='2' height='2' fill='%23000'/%3E%3Crect x='14' y='22' width='2' height='2' fill='%23000'/%3E%3Crect x='16' y='22' width='2' height='2' fill='%23000'/%3E%3Crect x='18' y='22' width='2' height='2' fill='%23000'/%3E%3C/svg%3E") 7 0, pointer;
 }
