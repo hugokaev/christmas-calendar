@@ -1241,6 +1241,7 @@ body:has(.day04) .backarrow {
 }
 
 .day04-out__popup {
+  box-sizing: border-box;
   width: min(100%, 22rem);
   padding: 24px 24px 22px;
   text-align: center;

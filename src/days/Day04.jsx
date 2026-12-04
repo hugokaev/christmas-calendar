@@ -35,16 +35,45 @@ const TICKER = [
 
 // Each one is a slider between two statements. Slide towards the one you
 // agree with more, or leave it in the middle if you can't decide.
+//
+// Whichever side you lean towards knocks some push-ups off at the end
+// (leftPerk / rightPerk). Sitting in the middle gets you nothing.
 const QUESTIONS = [
-  { text: 'I see myself as more…', left: 'Efficient', right: 'Lazy' },
-  { text: 'Which describes you better?', left: 'Hard working', right: 'Independent' },
-  { text: 'Which describes you better?', left: 'Like feet', right: 'Have no money' },
+  {
+    text: 'I see myself as more…',
+    left: 'Efficient',
+    right: 'Lazy',
+    leftPerk: { label: 'Efficiency bonus', reps: 5 },
+    rightPerk: { label: 'Honesty about laziness', reps: 3 },
+  },
+  {
+    text: 'Which describes you better?',
+    left: 'Hard working',
+    right: 'Independent',
+    leftPerk: { label: 'Hard worker', reps: 4 },
+    rightPerk: { label: 'Needs no supervision', reps: 6 },
+  },
+  {
+    text: 'Which describes you better?',
+    left: 'Like feet',
+    right: 'Have no money',
+    leftPerk: { label: 'Toe picture consent', reps: 12 },
+    rightPerk: { label: 'Poverty discount', reps: 7 },
+  },
   {
     text: 'Would you rather…',
     left: 'Femboy for a day but you have erectile dysfunction',
     right: 'Loving relationship forever but everyone gets cancer',
+    leftPerk: { label: 'Femboy for a day', reps: 10 },
+    rightPerk: { label: 'Cancer sympathy', reps: 8 },
   },
-  { text: 'Which describes you better?', left: 'Loser', right: 'Chud' },
+  {
+    text: 'Which describes you better?',
+    left: 'Loser',
+    right: 'Chud',
+    leftPerk: { label: 'Self-awareness', reps: 3 },
+    rightPerk: { label: 'Chud allowance', reps: 4 },
+  },
 ]
 const SLIDER_STOPS = 3 // stops each side of the middle (7 in all)
 
@@ -172,7 +201,7 @@ function Day04Slider({ question, onNext }) {
         </svg>
       </div>
 
-      <button type="button" className="day04__btn" onClick={onNext}>
+      <button type="button" className="day04__btn" onClick={() => onNext(value)}>
         Next
       </button>
     </div>
@@ -266,6 +295,17 @@ const PING_STEPS = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 19, 24] // semitones above
 const PING_BASE = 523.25 // C5, in Hz
 
 let audio = null // one shared AudioContext, made on the first tap (browsers insist)
+
+// Phones (iPhones especially) only allow sound if it's switched on during a
+// tap, so call this straight from a click handler.
+function unlockAudio() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)()
+    if (audio.state !== 'running') audio.resume()
+  } catch {
+    // No sound available.
+  }
+}
 
 // One note: a sine wave plus optional overtones, fading out over `ring` seconds.
 function tone(freq, { ring = 0.45, level = 0.28, overtones = [[2, 0.35]], delay = 0, type = 'sine' } = {}) {
@@ -891,8 +931,9 @@ const PUSHUPS_PER_HIT = 8 // knocked off for every hit on your best go
 const PUSHUPS_PER_RETRY = 3 // knocked off for every time you tried again…
 const MAX_PERSISTENCE_DISCOUNT = 15 // …up to this many
 // Beating the dial lands as three heavy blows, the last one the heaviest.
-// Even a perfect run (10 hits, max persistence, max luck) leaves 15.
-const PUSHUPS_DIAL_DEFEATED = [35, 40, 50]
+// Even a perfect run (10 hits, max persistence, max luck, the biggest perk
+// on every question) leaves 13.
+const PUSHUPS_DIAL_DEFEATED = [25, 30, 35]
 const LUCK_MIN = 5 // and a random amount, for no reason at all
 const LUCK_MAX = 15
 
@@ -904,8 +945,14 @@ const SCORING_MESSAGES = [
 ]
 const SCORING_SECONDS = 7
 
-function billFor(attempts, bestHits) {
+function billFor(attempts, bestHits, answers) {
   const deductions = []
+  // The slider answers come first: one line for each side you leaned towards.
+  QUESTIONS.forEach((q, i) => {
+    const lean = answers[i] || 0
+    const perk = lean < 0 ? q.leftPerk : lean > 0 ? q.rightPerk : null
+    if (perk) deductions.push({ ...perk, quick: true }) // small ones land faster
+  })
   if (bestHits > 0) {
     deductions.push({
       label: `Hits landed (${bestHits} × ${PUSHUPS_PER_HIT})`,
@@ -1070,7 +1117,8 @@ function Day04Results({ bill, onDone }) {
         setStage('deducting')
         setShown(i + 1)
         tone(330, { ring: 0.12, level: 0.12, overtones: [] }) // the line whooshing in
-        await wait(HANG_MS) // let it hang there a moment before it lands
+        const quick = bill.deductions[i].quick
+        await wait(quick ? HANG_MS / 2 : HANG_MS) // let it hang there a moment before it lands
         if (dead) return
 
         // Smack: the number gets knocked and a "−X" chunk breaks off and falls.
@@ -1097,17 +1145,19 @@ function Day04Results({ bill, onDone }) {
           if (heavy) burst(14 + heavy * 10, 70 + heavy * 30)
 
           const next = current - reps
-          await roll(current, next, (heavy ? 450 : 600 + reps * 12) * ROLL_SLOWDOWN, (v, p) =>
+          await roll(current, next, (heavy ? 450 : 600 + reps * 12) * (quick ? 1 : ROLL_SLOWDOWN), (v, p) =>
             tick(520 + p * 700 + i * 120),
           )
           if (dead) return
           current = next
           if (b < blows.length - 1) await wait(900 + heavy * 300) // wind up for the next one
         }
-        ping(4 + i * 3)
+        // Each line pings a step higher; only the last one gets the long ring.
+        const isLast = i === bill.deductions.length - 1
+        ping(isLast ? 12 : Math.min(3 + i, 9))
         setPop((p) => p + 1)
         burst(14, 70)
-        await wait(BETWEEN_MS)
+        await wait(quick ? BETWEEN_MS / 2 : BETWEEN_MS)
       }
 
       if (dead) return
@@ -1320,7 +1370,14 @@ function Day04Opening({ onDone }) {
         {!ready && <span className="day04-open__caret" aria-hidden="true" />}
       </p>
       {ready && (
-        <button type="button" className="day04-open__go" onClick={onDone}>
+        <button
+          type="button"
+          className="day04-open__go"
+          onClick={() => {
+            unlockAudio() // during the tap, so phones let the wind and cars play
+            onDone()
+          }}
+        >
           Continue
         </button>
       )}
@@ -1539,7 +1596,14 @@ function Day04Portal() {
             ? (QUESTIONS.length + 2) / totalSteps
             : 1
 
-  function answer() {
+  const [answers, setAnswers] = useState([]) // each slider's final position, −3 … 3
+
+  function answer(value) {
+    setAnswers((all) => {
+      const next = [...all]
+      next[qIndex] = value
+      return next
+    })
     setStep(qIndex < QUESTIONS.length - 1 ? `q${qIndex + 1}` : 'stage2')
   }
 
@@ -1558,7 +1622,7 @@ function Day04Portal() {
 
   function submit() {
     setScore(scoreFor(attempts, bestHits))
-    setBill(billFor(attempts, bestHits))
+    setBill(billFor(attempts, bestHits, answers))
     setStep('scoring')
   }
 
