@@ -24,6 +24,7 @@
 //
 // The video sits in the middle of the stage, shaped for vertical (9:16)
 // footage. A landscape video still works, but shows much smaller.
+import { useFadeIn } from './gabriel-fade-in.js'
 import { useEffect, useRef, useState } from 'react'
 import top from '../assets/day02-top.png'
 import curtainLeft from '../assets/day02-curtain-left.png'
@@ -50,6 +51,7 @@ function youTubeIdOf(url) {
 }
 
 export default function Day02({ secret }) {
+  useFadeIn()
   const [turn, setTurn] = useState(0) // how far the handle has turned, in radians
   const [revealed, setRevealed] = useState(false) // fully opened at least once
   const crankRef = useRef(null)

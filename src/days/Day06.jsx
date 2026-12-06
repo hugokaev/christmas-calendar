@@ -5,6 +5,7 @@
 // lives in SCRIPT below, so writing more of it means adding lines there.
 //
 // The old photo walk-through is saved in day06-walk.jsx.
+import { useFadeIn } from './gabriel-fade-in.js'
 import { useEffect, useRef, useState } from 'react'
 import frogBody from '../assets/day06-frog-body.png'
 import frogHead from '../assets/day06-frog-head.png'
@@ -489,6 +490,7 @@ function TackleQte({ onEnd }) {
 }
 
 export default function Day06() {
+  useFadeIn()
   const [stepId, setStepId] = useState('idle')
   const [visit, setVisit] = useState(0) // retypes a line seen before
   const [letterOpen, setLetterOpen] = useState(false)

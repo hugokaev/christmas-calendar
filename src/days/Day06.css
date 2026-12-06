@@ -484,15 +484,3 @@
   from { opacity: 1; }
   to { opacity: 0; }
 }
-
-/* The site's back arrow (top-left), faded to almost blend into the white
-   page. Only while day 6 is on screen. */
-body:has(.day06) .backarrow {
-  color: #d4d4d4;
-}
-
-body:has(.day06) .backarrow:hover,
-body:has(.day06) .backarrow:focus-visible {
-  background: transparent;
-  color: #999;
-}

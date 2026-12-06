@@ -10,6 +10,7 @@
 //   5. passed / failed
 //
 // The slider questions live in QUESTIONS below.
+import { useFadeIn } from './gabriel-fade-in.js'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import '@fontsource/pixelify-sans/400.css'
@@ -1541,6 +1542,7 @@ function Day04Outside({ onEnter }) {
 
 // ── The page ────────────────────────────────────────────────────────
 export default function Day04() {
+  useFadeIn()
   // opening → outside-in → outside → fading-out → fading-in → inside
   const [scene, setScene] = useState('opening')
 
