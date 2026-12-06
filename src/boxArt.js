@@ -9,6 +9,7 @@ import day03 from './assets/box-day03.png'
 import day04 from './assets/box-day04.png'
 import day04Locked from './assets/box-day04-locked.png'
 import day05 from './assets/box-day05.png'
+import day06 from './assets/box-day06.png'
 import day07 from './assets/box-day07.png'
 import day09 from './assets/box-day09.png'
 import day11 from './assets/box-day11.png'
@@ -19,6 +20,7 @@ export const BOX_ART = {
   3: day03,
   4: day04,
   5: day05,
+  6: day06,
   7: day07,
   9: day09,
   11: day11,
