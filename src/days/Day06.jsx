@@ -9,7 +9,8 @@ import { useFadeIn } from './gabriel-fade-in.js'
 import { useEffect, useRef, useState } from 'react'
 import frogBody from '../assets/day06-frog-body.png'
 import frogHead from '../assets/day06-frog-head.png'
-import frogPupils from '../assets/day06-frog-pupils.png'
+import pupilLeft from '../assets/day06-frog-pupil-left.png'
+import pupilRight from '../assets/day06-frog-pupil-right.png'
 import bubble from '../assets/day06-bubble.png'
 import gabrielFace from '../assets/day06-gabriel-face.png'
 import letterAudio from '../assets/day06-letter.wav'
@@ -144,7 +145,7 @@ const SCRIPT = {
   okayDots: { say: '...', auto: 900, next: 'okay' },
   okay: { say: 'he is fine. do not ask again.', reply: 'gabriel' },
 
-  shoesLook: { say: null, note: 'he looks down slowly', act: 'lookDown', auto: 2200, next: 'shoes' },
+  shoesLook: { say: null, act: 'lookDown', auto: 2400, next: 'shoes' },
   shoes: {
     say: 'these are my shoes.',
     options: [
@@ -425,9 +426,14 @@ function useTypewriter(text, key) {
   }
 }
 
+// Phones and tablets have no keyboard: there you tap the circles instead.
+const isTouchScreen = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(hover: none) and (pointer: coarse)').matches
+
 // Shows each key in turn with a ring shrinking onto it. Press the key (or
 // tap the circle) before the ring lands, or the tackle fails.
 function TackleQte({ onEnd }) {
+  const [touch] = useState(isTouchScreen)
   const [index, setIndex] = useState(0)
   const [between, setBetween] = useState(true)
   const ended = useRef(false)
@@ -476,13 +482,19 @@ function TackleQte({ onEnd }) {
         <button
           type="button"
           key={index}
-          className={`day06__qte-key${prompt.wide ? ' day06__qte-key--wide' : ''}`}
+          className={[
+            'day06__qte-key',
+            prompt.wide && !touch && 'day06__qte-key--wide',
+            touch && 'day06__qte-key--tap',
+          ]
+            .filter(Boolean)
+            .join(' ')}
           style={{ left: `${prompt.left}%`, top: `${prompt.top}%`, '--day06-qte-ms': `${prompt.ms}ms` }}
-          onClick={hit}
+          onPointerDown={hit} // fires on touch straight away, no click delay
           tabIndex={-1}
         >
           <span className="day06__qte-ring" />
-          {prompt.label}
+          {touch ? 'TAP' : prompt.label}
         </button>
       )}
     </div>
@@ -718,7 +730,8 @@ function Face({ which, flying, onDone }) {
     return (
       <span className={`${className} day06__frog-face`} {...props}>
         <img src={frogHead} alt="" draggable={false} />
-        <img className="day06__pupils" src={frogPupils} alt="" draggable={false} />
+        <img className="day06__pupil day06__pupil--left" src={pupilLeft} alt="" draggable={false} />
+        <img className="day06__pupil day06__pupil--right" src={pupilRight} alt="" draggable={false} />
       </span>
     )
   }
