@@ -1,0 +1,197 @@
+/* Day 6 — click through photos of the flat to an envelope on the desk. */
+.day06walk {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  overflow: hidden;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+/* The photo box keeps the photo's shape (952 × 1269) and fills as much of
+   the screen as it can, so hotspot percentages always line up. */
+.day06walk__frame {
+  position: relative;
+  aspect-ratio: 952 / 1269;
+  height: min(100vh, 100vw * 1269 / 952);
+  height: min(100dvh, 100vw * 1269 / 952);
+}
+
+.day06walk__photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.day06walk__hotspot {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  animation: day06walk-glow 2.4s ease-in-out infinite;
+}
+
+.day06walk__hotspot:hover,
+.day06walk__hotspot:focus-visible {
+  outline: none;
+  background: rgba(255, 240, 200, 0.08);
+  box-shadow: 0 0 0 2px rgba(255, 240, 200, 0.7), 0 0 30px rgba(255, 230, 170, 0.5);
+  animation: none;
+}
+
+@keyframes day06walk-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 240, 200, 0); }
+  50% { box-shadow: 0 0 0 2px rgba(255, 240, 200, 0.35), 0 0 24px rgba(255, 230, 170, 0.25); }
+}
+
+/* ── the envelope on the desk ── */
+.day06walk__envelope {
+  position: absolute;
+  left: 33%;
+  top: 54%;
+  width: 15%;
+  aspect-ratio: 3 / 2;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: linear-gradient(160deg, #fbf3e2, #eadcbf);
+  box-shadow: 2px 4px 6px rgba(0, 0, 0, 0.45);
+  transform: rotate(-14deg) skewX(18deg);
+  cursor: pointer;
+  overflow: hidden;
+  animation: day06walk-bob 2.2s ease-in-out infinite;
+}
+
+.day06walk__envelope:hover,
+.day06walk__envelope:focus-visible {
+  outline: none;
+  filter: brightness(1.1) drop-shadow(0 0 8px rgba(255, 230, 160, 0.9));
+}
+
+.day06walk__envelope-flap {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 60%;
+  background: linear-gradient(180deg, #e9d9b8, #dcc79f);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.day06walk__envelope-seal {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  width: 18%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #d4404a, #8e1520);
+  transform: translate(-50%, -50%);
+}
+
+@keyframes day06walk-bob {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 230, 160, 0)); }
+  50% { filter: drop-shadow(0 0 6px rgba(255, 230, 160, 0.85)); }
+}
+
+/* ── hint text along the bottom ── */
+.day06walk__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  margin: 0;
+  padding: 0.4em 1em;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fdf6e6;
+  font-size: clamp(14px, 2.2vh, 20px);
+  font-style: italic;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: day06walk-hint-in 1.2s ease 0.6s both;
+}
+
+@keyframes day06walk-hint-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ── the letter ── */
+.day06walk__letter-back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.6);
+  animation: day06walk-hint-in 0.4s ease both;
+}
+
+.day06walk__letter {
+  width: min(28rem, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 2rem 1.75rem 1.5rem;
+  background: repeating-linear-gradient(#fdf8ec 0 1.6em, #ece3cf 1.6em calc(1.6em + 1px));
+  color: #2b2117;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  transform-origin: 50% 100%;
+  animation: day06walk-unfold 0.55s cubic-bezier(0.2, 0.8, 0.3, 1.1) both;
+}
+
+@keyframes day06walk-unfold {
+  from { transform: translateY(40px) scaleY(0.2); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.day06walk__letter-title {
+  margin: 0 0 0.8em;
+  font-size: 1.6rem;
+  font-weight: normal;
+  font-style: italic;
+}
+
+.day06walk__letter-text {
+  margin: 0 0 1.5em;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.day06walk__letter-close {
+  display: block;
+  margin-left: auto;
+  padding: 0.5em 1em;
+  border: 1px solid #2b2117;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.day06walk__letter-close:hover {
+  background: #2b2117;
+  color: #fdf8ec;
+}
+
+/* ── fade to black between spots ── */
+.day06walk__fade {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.7s ease;
+}
+
+.day06walk__fade--on {
+  opacity: 1;
+  pointer-events: auto;
+}

@@ -1,0 +1,486 @@
+/* Day 6 — Frog Security, alone on a white page. */
+.day06 {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
+  box-sizing: border-box;
+  background: #fff;
+  font-family: 'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', cursive;
+  color: #000;
+}
+
+/* The frog and bubble pictures are both 620 × 610 and stack exactly.
+   Text uses cqw so it stays inside the bubble at any size. */
+.day06__scene {
+  position: relative;
+  width: min(100%, 620px, calc(65vh * 620 / 610));
+  aspect-ratio: 620 / 610;
+  container-type: inline-size;
+}
+
+.day06__scene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Only the frog himself is pressable, not the empty space beside him. */
+.day06__frog {
+  position: absolute;
+  left: 2%;
+  top: 2%;
+  width: 48%;
+  height: 96%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: default;
+}
+
+.day06__frog img {
+  /* The picture covers the whole scene, not just the button. */
+  left: -4.2%;
+  top: -2.1%;
+  width: 208.3%;
+  height: 104.2%;
+}
+
+.day06__frog--pressable {
+  cursor: pointer;
+}
+
+.day06__frog--pressable:hover img,
+.day06__frog:focus-visible img {
+  animation: day06-wobble 0.5s ease-in-out;
+}
+
+.day06__frog:focus-visible {
+  outline: 2px dashed #000;
+  outline-offset: 4px;
+}
+
+@keyframes day06-wobble {
+  25% { transform: rotate(-1.5deg); }
+  75% { transform: rotate(1.5deg); }
+}
+
+.day06__speech {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: day06-pop 0.15s ease-out;
+}
+
+@keyframes day06-pop {
+  from { opacity: 0; transform: scale(0.96); }
+}
+
+/* Sits inside the oval of the drawn bubble. */
+.day06__said {
+  position: absolute;
+  left: 51%;
+  top: 10.8%;
+  width: 41.5%;
+  height: 25.6%;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: max(12px, 3.8cqw);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* ── reply buttons ── */
+.day06__options {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-height: 12rem;
+  width: min(100%, 360px);
+}
+
+.day06__option {
+  width: 100%;
+  padding: 0.55em 1em;
+  border: 2px solid #000;
+  border-radius: 14px 18px 12px 16px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  animation: day06-pop 0.2s ease-out both;
+}
+
+.day06__option:nth-child(2) { animation-delay: 0.08s; }
+.day06__option:nth-child(3) { animation-delay: 0.16s; }
+.day06__option:nth-child(4) { animation-delay: 0.24s; }
+
+.day06__option:hover,
+.day06__option:focus-visible {
+  outline: none;
+  background: #000;
+  color: #fff;
+}
+
+/* ── the letter: fades in slowly, handwritten on cream paper ── */
+.day06__letter-back {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(30, 20, 10, 0.45);
+  animation: day06-fade 1.2s ease both;
+}
+
+.day06__letter {
+  position: relative;
+  width: min(30rem, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 2.2rem 2rem 1.6rem;
+  border-radius: 3px;
+  background:
+    radial-gradient(ellipse at 50% 40%, #fffaf0 55%, #f3e6cc 100%);
+  box-shadow:
+    0 0 0 1px #d9c7a3,
+    0 0 0 6px #fffaf0,
+    0 0 0 7px #d9c7a3,
+    0 18px 50px rgba(0, 0, 0, 0.45);
+  color: #3a2618;
+  font-family: 'Dancing Script', 'Segoe Script', cursive;
+  font-weight: 500;
+  font-size: 1.3rem;
+  line-height: 1.45;
+  animation: day06-letter-in 1.6s ease-out 0.2s both;
+}
+
+@keyframes day06-fade {
+  from { opacity: 0; }
+}
+
+@keyframes day06-letter-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+}
+
+.day06__letter p {
+  margin: 0 0 0.7em;
+}
+
+.day06__letter-greeting {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.day06__letter-closing {
+  margin-top: 1.1em !important;
+  text-align: right;
+}
+
+.day06__letter-signature {
+  display: inline-block;
+  margin-top: 0.1em;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #7a1f1f;
+}
+
+.day06__letter .day06__letter-done {
+  display: block;
+  width: auto;
+  margin: 0.6em auto 0;
+  padding: 0.35em 1.4em;
+  border-color: #b49a6c;
+  background: transparent;
+  color: #6b4f2a;
+  font-family: Georgia, serif;
+  font-size: 0.95rem;
+  animation: day06-fade 0.6s ease 1.6s both;
+}
+
+.day06__letter .day06__letter-done:hover,
+.day06__letter .day06__letter-done:focus-visible {
+  background: #6b4f2a;
+  color: #fffaf0;
+}
+
+/* ── his head tips down to look at his shoes ── */
+.day06__frog .day06__head {
+  transform-origin: 26.6% 34%; /* his neck */
+  transition: transform 1.1s ease-in-out;
+}
+
+.day06__frog--look-down .day06__head {
+  transform: translateY(1.2%) scaleY(0.95);
+}
+
+/* The frog head is a picture plus his pupils, which can move on their own.
+   It covers the whole scene, like the body picture. */
+.day06__frog .day06__frog-face {
+  position: absolute;
+  left: -4.2%;
+  top: -2.1%;
+  width: 208.3%;
+  height: 104.2%;
+}
+
+.day06__frog .day06__frog-face img {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.day06__frog .day06__pupils {
+  transition: transform 0.5s ease-in-out;
+}
+
+/* Eyes first, quickly; the head follows. */
+.day06__frog--look-down .day06__pupils {
+  transform: translateY(0.75%);
+  transition-duration: 0.35s;
+}
+
+.day06__frog--look-down:hover img {
+  animation: none;
+}
+
+/* ── stage directions, under him ── */
+.day06__note {
+  margin: 0 0 4px;
+  font-style: italic;
+  color: #333;
+  animation: day06-pop 0.3s ease-out both;
+}
+
+.day06__option--doing {
+  font-style: italic;
+}
+
+/* ── his pocket rings ── */
+.day06__ring {
+  position: absolute;
+  left: 36%;
+  top: 62%;
+  margin: 0;
+  font-size: max(12px, 3.6cqw);
+  font-weight: bold;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: day06-ring 0.35s linear infinite;
+}
+
+@keyframes day06-ring {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(-2px, 1px) rotate(-6deg); }
+  75% { transform: translate(2px, -1px) rotate(6deg); }
+}
+
+/* ── tackled: he falls flat, head towards the empty side ── */
+.day06__frog {
+  transform-origin: 50% 95%; /* his feet */
+  transition: transform 0.6s ease-out;
+}
+
+.day06__frog--down {
+  transform: translateY(-12%) rotate(80deg) translateX(-8%);
+  transition: transform 0.35s cubic-bezier(0.5, 0, 1, 0.6);
+}
+
+.day06__frog--down:hover img {
+  animation: none;
+}
+
+/* ── Gabriel's face, over where his frog head was ── */
+.day06__frog .day06__face {
+  position: absolute;
+  left: 32.9%;
+  top: 9.4%;
+  width: 38.3%;
+  height: 27%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.day06__frog .day06__face img {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.day06__face-stand-in {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 3px dashed #000;
+  border-radius: inherit;
+  background: #ffe8c9;
+  font-size: max(10px, 2.6cqw);
+  text-align: center;
+  line-height: 1.1;
+}
+
+/* A mask being pulled off: up, spinning, gone. */
+.day06__frog .day06__head--flying {
+  z-index: 1;
+  animation: day06-mask-off 0.9s ease-in forwards;
+}
+
+@keyframes day06-mask-off {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  25% { transform: translate(0, -4%) rotate(-4deg); opacity: 1; }
+  100% { transform: translate(40%, -60%) rotate(35deg); opacity: 0; }
+}
+
+/* ── the quick time event ── */
+.day06::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center, rgba(200, 0, 0, 0.08) 30%, rgba(170, 0, 0, 0.45) 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.day06--qte::after {
+  opacity: 1;
+}
+
+.day06__qte {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.day06__qte-key {
+  position: absolute;
+  width: 15cqw;
+  height: 15cqw;
+  min-width: 52px;
+  min-height: 52px;
+  padding: 0;
+  border: 4px solid #000;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-size: max(18px, 6cqw);
+  font-weight: bold;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  animation: day06-pop 0.12s ease-out;
+}
+
+.day06__qte-key--wide {
+  width: 30cqw;
+  min-width: 110px;
+  border-radius: 999px;
+  font-size: max(15px, 4.5cqw);
+}
+
+/* Starts wide and closes onto the key; when it lands, time is up. */
+.day06__qte-ring {
+  position: absolute;
+  inset: -4px;
+  border: 4px solid #d10000;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: day06-ring-in var(--day06-qte-ms) linear forwards;
+}
+
+@keyframes day06-ring-in {
+  from { transform: scale(2.8); opacity: 0.4; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* Already tried: still pickable, just faded. */
+.day06__option--tried {
+  border-color: #aaa;
+  color: #999;
+}
+
+.day06__option--tried:hover,
+.day06__option--tried:focus-visible {
+  background: #999;
+  border-color: #999;
+  color: #fff;
+}
+
+.day06__option--back {
+  width: auto;
+  margin-top: 4px;
+  padding: 0.35em 1.2em;
+  border-style: dashed;
+  font-size: 0.9rem;
+}
+
+/* ── the final reveal: lights go down, he trembles, then a flash ── */
+.day06::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(ellipse at 40% 40%, rgba(0, 0, 0, 0.25) 15%, rgba(0, 0, 0, 0.85) 75%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.day06--tense::before {
+  opacity: 1;
+  transition: opacity 3s ease-in;
+}
+
+.day06--tense .day06__note {
+  position: relative;
+  z-index: 2;
+  color: #fff;
+}
+
+.day06__frog--tremble img,
+.day06__frog--tremble .day06__face {
+  animation: day06-tremble 0.09s linear infinite;
+}
+
+@keyframes day06-tremble {
+  0%, 100% { translate: 0 0; }
+  25% { translate: -1px 1px; }
+  50% { translate: 1px -1px; }
+  75% { translate: -1px -1px; }
+}
+
+.day06__flash {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: #fff;
+  pointer-events: none;
+  animation: day06-flash 0.9s ease-out forwards;
+}
+
+@keyframes day06-flash {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
