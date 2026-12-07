@@ -1,0 +1,497 @@
+/* 15 December — THE MACHINE.
+   A basement casino: black velvet, hot neon, too many bulbs. The
+   two rare pulls take the whole screen over, which is the point of
+   one of these games. */
+
+.day15 {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 64px 20px 40px;
+  background: #0a0710;
+  color: #f6ecd8;
+  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── the room ──────────────────────────────────────────────────── */
+
+.day15__room {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(96, 22, 120, 0.55), transparent 62%),
+    radial-gradient(100% 70% at 50% 100%, rgba(142, 20, 52, 0.42), transparent 60%);
+}
+
+.day15__glow {
+  position: absolute;
+  width: 62vmax;
+  height: 62vmax;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.5;
+}
+
+.day15__glow--a {
+  left: -18vmax;
+  top: -20vmax;
+  background: radial-gradient(circle, rgba(226, 54, 160, 0.75), transparent 68%);
+  animation: day15-drift 17s ease-in-out infinite;
+}
+
+.day15__glow--b {
+  right: -20vmax;
+  bottom: -22vmax;
+  background: radial-gradient(circle, rgba(58, 126, 236, 0.7), transparent 68%);
+  animation: day15-drift 21s ease-in-out infinite reverse;
+}
+
+@keyframes day15-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50%      { transform: translate(7vmax, 5vmax) scale(1.16); }
+}
+
+/* a strip of chasing bulbs across the top and bottom */
+.day15__bulbs {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  align-content: space-between;
+  padding: 16px 18px;
+  gap: 10px;
+}
+
+.day15__bulbs i {
+  width: 9px;
+  height: 9px;
+  justify-self: center;
+  border-radius: 50%;
+  background: #ffd36b;
+  box-shadow: 0 0 10px 3px rgba(255, 196, 76, 0.75);
+  animation: day15-bulb 1.1s ease-in-out infinite;
+}
+
+@keyframes day15-bulb {
+  0%, 100% { opacity: 0.16; transform: scale(0.82); }
+  50%      { opacity: 1; transform: scale(1); }
+}
+
+/* ── words ─────────────────────────────────────────────────────── */
+
+.day15__intro,
+.day15__done,
+.day15__machine {
+  position: relative;
+  z-index: 2;
+  width: min(620px, 100%);
+}
+
+.day15__kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.34em;
+  color: #c79bdd;
+}
+
+.day15__title {
+  margin: 0 0 14px;
+  font-size: clamp(38px, 9vw, 74px);
+  line-height: 0.96;
+  letter-spacing: 0.04em;
+  color: #ffd76e;
+  text-shadow: 0 0 24px rgba(255, 184, 60, 0.6), 0 4px 0 #3a1d08;
+}
+
+.day15__blurb {
+  margin: 0 auto 10px;
+  max-width: 34ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #e6d7f2;
+}
+
+.day15__smallprint {
+  margin: 10px auto 0;
+  max-width: 38ch;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  color: #9b85ad;
+}
+
+/* ── the lever ─────────────────────────────────────────────────── */
+
+.day15__lever {
+  margin-top: 18px;
+  padding: 15px 34px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #2a0d12;
+  cursor: pointer;
+  background: linear-gradient(180deg, #ffd96f, #f0a32c);
+  box-shadow: 0 6px 0 #9a5a0c, 0 12px 26px rgba(0, 0, 0, 0.5);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.day15__lever:hover { transform: translateY(-2px); }
+
+.day15__lever:active {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 #9a5a0c, 0 5px 14px rgba(0, 0, 0, 0.45);
+}
+
+.day15__lever--quiet {
+  background: linear-gradient(180deg, #4a3560, #33223f);
+  color: #e8d9f5;
+  box-shadow: 0 5px 0 #1d1227, 0 12px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* ── the counter ───────────────────────────────────────────────── */
+
+.day15__counter {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  color: #b393c9;
+}
+
+.day15__counter b {
+  font-size: 30px;
+  letter-spacing: 0;
+  color: #ffd76e;
+}
+
+/* ── the window the rarity lands in ────────────────────────────── */
+
+.day15__window {
+  padding: 26px 18px 22px;
+  border: 2px solid rgba(255, 214, 110, 0.3);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(14, 8, 20, 0.92), rgba(28, 12, 38, 0.92));
+  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.75), 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.day15__face {
+  margin: 0;
+  font-size: clamp(30px, 8vw, 58px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.05em;
+}
+
+.day15__face--common { color: #a6b2c2; text-shadow: 0 0 14px rgba(166, 178, 194, 0.35); }
+.day15__face--uncommon { color: #5fe08a; text-shadow: 0 0 18px rgba(95, 224, 138, 0.5); }
+
+.day15__face--ultra {
+  color: #ffd24a;
+  text-shadow: 0 0 26px rgba(255, 196, 60, 0.9), 0 0 60px rgba(255, 150, 30, 0.6);
+}
+
+/* INFINITY does not get a colour, it gets all of them */
+.day15__face--infinity {
+  background: linear-gradient(92deg, #ff4fa3, #ffd34a, #5fe08a, #4fc8ff, #b06bff, #ff4fa3);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: day15-rainbow 1.6s linear infinite;
+}
+
+@keyframes day15-rainbow {
+  to { background-position: 300% 0; }
+}
+
+.day15__odds {
+  margin: 8px 0 0;
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  color: #9d86b2;
+  font-variant-numeric: tabular-nums;
+}
+
+.day15__hype {
+  margin: 16px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #ffb9d8;
+  animation: day15-throb 0.5s ease-in-out infinite;
+}
+
+@keyframes day15-throb {
+  0%, 100% { opacity: 0.55; transform: scale(0.99); }
+  50%      { opacity: 1; transform: scale(1.03); }
+}
+
+/* ── what you just won ─────────────────────────────────────────── */
+
+.day15__prize {
+  margin-top: 18px;
+  animation: day15-rise 0.32s ease-out both;
+}
+
+@keyframes day15-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.day15__prizelabel {
+  margin: 0;
+  font-size: 11.5px;
+  letter-spacing: 0.34em;
+  color: #9d86b2;
+}
+
+.day15__prizetask {
+  margin: 4px 0 0;
+  font-size: clamp(22px, 5.5vw, 34px);
+  font-weight: 700;
+  color: #fff6e2;
+}
+
+/* ── the running slip ──────────────────────────────────────────── */
+
+.day15__slip {
+  position: relative;
+  z-index: 2;
+  width: min(620px, 100%);
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+
+.day15__sliprow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border-left: 3px solid currentColor;
+  background: rgba(255, 255, 255, 0.05);
+  text-align: left;
+}
+
+.day15__sliprow b {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f1e6f8;
+}
+
+.day15__sliprow small {
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: inherit;
+}
+
+.day15__sliprow--common { color: #93a0b2; }
+.day15__sliprow--uncommon { color: #5fe08a; }
+.day15__sliprow--ultra { color: #ffd24a; background: rgba(255, 196, 60, 0.12); }
+.day15__sliprow--infinity {
+  color: #ff7fc4;
+  background: linear-gradient(92deg, rgba(255, 79, 163, 0.22), rgba(79, 200, 255, 0.22));
+}
+
+/* ── the bill ──────────────────────────────────────────────────── */
+
+.day15__bill {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 7px;
+  text-align: left;
+}
+
+.day15__billrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border-left: 4px solid currentColor;
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.day15__billrow b {
+  font-size: 17px;
+  color: #fff6e2;
+}
+
+.day15__billtag {
+  flex: none;
+  width: 11ch;
+  padding-right: 8px;
+  font-size: 9.5px;
+  line-height: 1.25;
+  letter-spacing: 0.1em;
+  color: inherit;
+}
+
+.day15__billrow--common { color: #93a0b2; }
+.day15__billrow--uncommon { color: #5fe08a; }
+
+.day15__billrow--ultra {
+  color: #ffd24a;
+  background: rgba(255, 196, 60, 0.14);
+  box-shadow: 0 0 24px rgba(255, 184, 60, 0.25);
+}
+
+.day15__billrow--infinity {
+  color: #ff7fc4;
+  background: linear-gradient(92deg, rgba(255, 79, 163, 0.28), rgba(79, 200, 255, 0.28));
+  box-shadow: 0 0 30px rgba(255, 90, 180, 0.3);
+}
+
+/* ── the cutscenes ─────────────────────────────────────────────── */
+/* These sit over everything and are the reason anyone plays one of
+   these games. Ultra goes gold and shakes; INFINITY takes the whole
+   screen, turns it over and spins light out of the middle. */
+
+.day15__cut {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.day15__rays,
+.day15__burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* a fan of light turning behind the card */
+.day15__rays {
+  width: 240vmax;
+  height: 240vmax;
+  opacity: 0.4;
+  animation: day15-turn 9s linear infinite;
+}
+
+.day15__burst {
+  width: 10px;
+  height: 10px;
+  animation: day15-burst 0.9s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+}
+
+@keyframes day15-turn {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes day15-burst {
+  0%   { width: 10px; height: 10px; opacity: 0.95; }
+  100% { width: 190vmax; height: 190vmax; opacity: 0; }
+}
+
+.day15__cut--ultra .day15__rays {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 201, 70, 0.4) 0deg 7deg,
+    transparent 7deg 14deg
+  );
+}
+
+.day15__cut--ultra .day15__burst {
+  background: radial-gradient(circle, rgba(255, 228, 150, 0.95), rgba(255, 170, 40, 0) 70%);
+}
+
+.day15__cut--infinity .day15__rays {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 79, 163, 0.45) 0deg 5deg,
+    rgba(79, 200, 255, 0.45) 5deg 10deg,
+    transparent 10deg 15deg
+  );
+  animation-duration: 4.5s;
+}
+
+.day15__cut--infinity .day15__burst {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.98), rgba(180, 90, 255, 0) 70%);
+}
+
+/* the room reacts too */
+.day15--big .day15__room { filter: brightness(0.35) saturate(1.5); }
+
+.day15--ultra {
+  animation: day15-shake 0.42s ease-out 2;
+}
+
+.day15--infinity {
+  animation: day15-quake 0.7s ease-out 3;
+}
+
+.day15--infinity .day15__window {
+  border-color: rgba(255, 255, 255, 0.6);
+  box-shadow:
+    inset 0 0 60px rgba(0, 0, 0, 0.6),
+    0 0 70px rgba(255, 90, 180, 0.6),
+    0 0 140px rgba(80, 180, 255, 0.45);
+}
+
+.day15--ultra .day15__window {
+  border-color: rgba(255, 210, 74, 0.75);
+  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.6), 0 0 56px rgba(255, 184, 60, 0.55);
+}
+
+@keyframes day15-shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-7px, 3px); }
+  40% { transform: translate(6px, -4px); }
+  60% { transform: translate(-5px, -2px); }
+  80% { transform: translate(4px, 3px); }
+}
+
+@keyframes day15-quake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  15% { transform: translate(-13px, 6px) rotate(-0.7deg); }
+  32% { transform: translate(11px, -8px) rotate(0.6deg); }
+  51% { transform: translate(-9px, -5px) rotate(-0.4deg); }
+  70% { transform: translate(8px, 7px) rotate(0.5deg); }
+  86% { transform: translate(-5px, 2px) rotate(-0.2deg); }
+}
+
+/* Nobody should be shaken about against their wishes. */
+@media (prefers-reduced-motion: reduce) {
+  .day15--ultra,
+  .day15--infinity { animation: none; }
+  .day15__rays,
+  .day15__burst,
+  .day15__glow,
+  .day15__bulbs i,
+  .day15__hype,
+  .day15__face--infinity { animation: none; }
+  .day15__face--infinity { color: #ff7fc4; -webkit-text-fill-color: #ff7fc4; }
+}
+
+@media (max-width: 520px) {
+  .day15 { padding: 48px 14px 30px; gap: 14px; }
+  .day15__billrow { flex-direction: column; align-items: flex-start; gap: 3px; }
+  .day15__billtag { width: auto; }
+}

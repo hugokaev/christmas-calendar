@@ -13,6 +13,7 @@
 //      each time, which is what a pen does when you go over a line.
 //   3. Nobody is modelled. People are stick men.
 import * as THREE from 'three'
+import { WORLD, TOWN } from './day07-game.js'
 
 const PAPER = 0xf4efe1
 const INK = 0x1b1a18
@@ -21,6 +22,32 @@ const FOG_FAR = 2100
 
 // How far a drawn line wanders off true, in world units.
 const WOBBLE = 2.2
+
+/**
+ * Crush a drawn canvas down onto a chunky grid.
+ *
+ * Everything here is painted at a comfortable size and then thrown
+ * away again at a quarter of it, with smoothing off, so what reaches
+ * the screen is big visible texels — the look a 1993 shooter had
+ * because that was all the memory there was.
+ */
+function crunch(c, factor = 4) {
+  const small = document.createElement('canvas')
+  small.width = Math.max(4, Math.round(c.width / factor))
+  small.height = Math.max(4, Math.round(c.height / factor))
+  const g = small.getContext('2d')
+  g.imageSmoothingEnabled = false
+  g.drawImage(c, 0, 0, small.width, small.height)
+  return small
+}
+
+/** No smoothing: every texel keeps its edges instead of blurring. */
+function pixelate(tex) {
+  tex.magFilter = THREE.NearestFilter
+  tex.minFilter = THREE.NearestMipmapNearestFilter
+  tex.generateMipmaps = true
+  return tex
+}
 
 /** The fill that sits under the ink, so shapes are solid. */
 function paperFill(shade = 1) {
@@ -129,7 +156,7 @@ function windowTexture(lit) {
     }
   }
 
-  const tex = new THREE.CanvasTexture(c)
+  const tex = pixelate(new THREE.CanvasTexture(crunch(c, 3)))
   tex.wrapS = THREE.RepeatWrapping
   tex.wrapT = THREE.RepeatWrapping
   return tex
@@ -145,7 +172,7 @@ function hatchTexture(step = 9, alpha = 0.5) {
   ctx.strokeStyle = `rgba(27, 26, 24, ${alpha})`
   ctx.lineWidth = 1
   for (let i = -64; i < 64; i += step) penLine(ctx, i, 0, i + 64, 64, 1.6)
-  const tex = new THREE.CanvasTexture(c)
+  const tex = pixelate(new THREE.CanvasTexture(crunch(c, 2)))
   tex.wrapS = THREE.RepeatWrapping
   tex.wrapT = THREE.RepeatWrapping
   return tex
@@ -167,7 +194,7 @@ function grassTexture() {
     penLine(ctx, x, y, x + 2.5, y - 5, 1)
     penLine(ctx, x + 2, y, x + 4.5, y - 4, 1)
   }
-  const tex = new THREE.CanvasTexture(c)
+  const tex = pixelate(new THREE.CanvasTexture(crunch(c, 4)))
   tex.wrapS = THREE.RepeatWrapping
   tex.wrapT = THREE.RepeatWrapping
   return tex
@@ -208,281 +235,146 @@ function disc(r, colour, y = 0) {
   return m
 }
 
-function memeHead(kind, mat) {
-  const g = new THREE.Group()
-  const ring = (r, w = 1.4) => g.add(arc(0, 0, r, 0, Math.PI * 2, 14, mat, w))
-  const eyes = (dx, dy, r = 1.1) => {
-    g.add(stroke(-dx, dy, 0, -dx, dy - 0.6, 0, r, mat))
-    g.add(stroke(dx, dy, 0, dx, dy - 0.6, 0, r, mat))
-  }
+/* ── the lobby ───────────────────────────────────────────────────── */
+// Everybody in the match is a cardboard standee: a real picture of
+// the meme, sawn out with a white edge, stood up on the grass and
+// always turned to face you. It is the trick a theme park uses, and
+// it reads far better at a distance than drawing them ever did.
+//
+// The pictures come from Wikipedia and Wikimedia Commons and were cut
+// out and printed onto one board size before they got here.
 
-  if (kind === 'chungus') {
-    // a very large rabbit
-    ring(11)
-    g.add(stroke(-4.5, 9, 0, -7, 26, 0, 1.6, mat))
-    g.add(stroke(-1.5, 10, 0, -3.5, 26, 0, 1.6, mat))
-    g.add(stroke(4.5, 9, 0, 7, 26, 0, 1.6, mat))
-    g.add(stroke(1.5, 10, 0, 3.5, 26, 0, 1.6, mat))
-    eyes(4, 3, 1.3)
-    g.add(stroke(-2.5, -4, 0, -2.5, -8, 0, 1.4, mat))   // the teeth
-    g.add(stroke(2.5, -4, 0, 2.5, -8, 0, 1.4, mat))
-    g.add(arc(0, 0, 4, Math.PI * 1.15, Math.PI * 1.85, 5, mat, 1.1))
-  } else if (kind === 'grimace') {
-    g.add(disc(12, 0x7b5bc4))
-    ring(12)
-    eyes(4.5, 3.5, 1.6)
-    g.add(arc(0, 1, 6, Math.PI * 1.1, Math.PI * 1.9, 6, mat, 1.3))
-  } else if (kind === 'shrek') {
-    g.add(disc(9.5, 0x8db54f))
-    ring(9.5)
-    for (const side of [-1, 1]) {
-      g.add(stroke(side * 9, 2, 0, side * 17, 5, 0, 1.3, mat))
-      g.add(stroke(side * 9, -1, 0, side * 17, 5, 0, 1.3, mat))
-    }
-    eyes(3.5, 3)
-    g.add(stroke(-4, -4, 0, 4, -4, 0, 1.1, mat))
-  } else if (kind === 'chad') {
-    // all jaw
-    g.add(stroke(-8, 10, 0, 8, 10, 0, 1.4, mat))
-    g.add(stroke(-8, 10, 0, -9, -2, 0, 1.4, mat))
-    g.add(stroke(9, 10, 0, 8, -2, 0, 1.4, mat))
-    g.add(stroke(-9, -2, 0, 0, -11, 0, 1.6, mat))
-    g.add(stroke(8, -2, 0, 0, -11, 0, 1.6, mat))
-    g.add(stroke(-7, 4, 0, -3, 4, 0, 1.1, mat))
-    g.add(stroke(3, 4, 0, 7, 4, 0, 1.1, mat))
-    g.add(stroke(-5, -4, 0, 5, -4, 0, 1.1, mat))
-  } else if (kind === 'doge') {
-    g.add(disc(9, 0xe0b570))
-    ring(9)
-    g.add(stroke(-8, 5, 0, -10, 14, 0, 1.3, mat))     // ears
-    g.add(stroke(-10, 14, 0, -3, 9, 0, 1.3, mat))
-    g.add(stroke(8, 5, 0, 10, 14, 0, 1.3, mat))
-    g.add(stroke(10, 14, 0, 3, 9, 0, 1.3, mat))
-    eyes(3.5, 3)
-    g.add(arc(0, -3, 4, Math.PI, Math.PI * 2, 6, mat, 1.1))
-    g.add(stroke(0, -6, 0, 0, -3, 0, 1.1, mat))
-  } else if (kind === 'amogus') {
-    // the little bean
-    g.add(stroke(-7, -10, 0, -7, 6, 0, 1.4, mat))
-    g.add(stroke(7, -10, 0, 7, 6, 0, 1.4, mat))
-    g.add(arc(0, 6, 7, 0, Math.PI, 8, mat, 1.4))
-    g.add(stroke(-7, -10, 0, 7, -10, 0, 1.4, mat))
-    g.add(stroke(7, 2, 0, 11, 2, 0, 1.3, mat))        // the backpack
-    g.add(stroke(11, 2, 0, 11, -5, 0, 1.3, mat))
-    g.add(stroke(7, -5, 0, 11, -5, 0, 1.3, mat))
-    const visor = new THREE.Mesh(
-      new THREE.PlaneGeometry(9, 5),
-      new THREE.MeshBasicMaterial({ color: 0x9fd8ea }),
-    )
-    visor.position.set(-1, 5, -0.4)
-    g.add(visor)
-    g.add(stroke(-5.5, 7.4, 0, 3.5, 7.4, 0, 1.1, mat))
-    g.add(stroke(-5.5, 2.6, 0, 3.5, 2.6, 0, 1.1, mat))
-  } else if (kind === 'troll') {
-    ring(9.5)
-    g.add(arc(0, 1, 6.5, Math.PI * 1.05, Math.PI * 1.95, 7, mat, 1.5))   // the grin
-    g.add(stroke(-6, -4, 0, 6, -4, 0, 1.1, mat))
-    g.add(stroke(-5, 4, 0, -2, 3, 0, 1.1, mat))
-    g.add(stroke(5, 4, 0, 2, 3, 0, 1.1, mat))
-    g.add(stroke(-6, 7, 0, -2, 6, 0, 1, mat))
-    g.add(stroke(6, 7, 0, 2, 6, 0, 1, mat))
-  } else if (kind === 'moai') {
-    g.add(stroke(-7, 13, 0, 7, 13, 0, 1.5, mat))
-    g.add(stroke(-8, 13, 0, -8, -11, 0, 1.5, mat))
-    g.add(stroke(8, 13, 0, 8, -11, 0, 1.5, mat))
-    g.add(stroke(-8, -11, 0, 8, -11, 0, 1.5, mat))
-    g.add(stroke(-7, 5, 0, 7, 5, 0, 1.8, mat))        // the brow
-    g.add(stroke(0, 5, 0, 0, -3, 0, 1.4, mat))        // the nose
-    g.add(stroke(-3, -7, 0, 3, -7, 0, 1.3, mat))
-  } else if (kind === 'skibidi') {
-    // a head in a toilet, which is apparently a thing now
-    g.add(stroke(-9, -2, 0, 9, -2, 0, 1.4, mat))
-    g.add(stroke(-9, -2, 0, -6, -12, 0, 1.4, mat))
-    g.add(stroke(9, -2, 0, 6, -12, 0, 1.4, mat))
-    g.add(stroke(-6, -12, 0, 6, -12, 0, 1.4, mat))
-    g.add(stroke(-9, -2, 0, -11, 6, 0, 1.3, mat))
-    g.add(stroke(9, -2, 0, 11, 6, 0, 1.3, mat))
-    g.add(arc(0, 6, 5.5, 0, Math.PI * 2, 10, mat, 1.3))
-    eyes(2, 7, 1)
-  } else if (kind === 'pepe') {
-    g.add(disc(10, 0x8fc46a))
-    ring(10)
-    g.add(arc(-4, 5, 3.2, 0, Math.PI * 2, 8, mat, 1))
-    g.add(arc(4, 5, 3.2, 0, Math.PI * 2, 8, mat, 1))
-    g.add(stroke(-4, 5, 0, -4, 4.4, 0, 1.2, mat))
-    g.add(stroke(4, 5, 0, 4, 4.4, 0, 1.2, mat))
-    g.add(stroke(-7, -4, 0, 7, -4, 0, 1.3, mat))      // the wide flat mouth
-    g.add(stroke(-7, -4, 0, -6, -2, 0, 1.1, mat))
-    g.add(stroke(7, -4, 0, 6, -2, 0, 1.1, mat))
-  } else if (kind === 'stonks') {
-    ring(9)
-    eyes(3.5, 3)
-    g.add(stroke(-4, -4, 0, 4, -4, 0, 1.1, mat))
-    g.add(stroke(-9, -8, 0, -4, -13, 0, 1.2, mat))    // a suit
-    g.add(stroke(9, -8, 0, 4, -13, 0, 1.2, mat))
-    g.add(stroke(12, -6, 0, 20, 6, 0, 1.3, mat))      // the line goes up
-    g.add(stroke(20, 6, 0, 15, 5, 0, 1.1, mat))
-    g.add(stroke(20, 6, 0, 19, 1, 0, 1.1, mat))
-  } else if (kind === 'wojak') {
-    ring(9)
-    eyes(3.5, 3)
-    g.add(arc(0, -1, 4.5, Math.PI * 0.15, Math.PI * 0.85, 5, mat, 1.1))  // the sad mouth
-    g.add(arc(0, 2, 9, Math.PI * 0.15, Math.PI * 0.85, 7, mat, 1.1))     // the hair
-  } else {
-    // DJ Khaled: sunglasses, beard, and nothing to prove
-    ring(9)
-    const shades = new THREE.Mesh(
-      new THREE.PlaneGeometry(15, 4.4),
-      new THREE.MeshBasicMaterial({ color: INK }),
-    )
-    shades.position.set(0, 3, 0)
-    g.add(shades)
-    for (let i = 0; i < 5; i++) {
-      const x = -5 + i * 2.5
-      g.add(stroke(x, -2, 0, x * 1.25, -9, 0, 1, mat))
-    }
-    g.add(stroke(-7, -2, 0, 7, -2, 0, 1.1, mat))
-    g.add(arc(0, 1, 8.6, Math.PI * 0.2, Math.PI * 0.8, 6, mat, 1.4))     // a cap
-  }
+const CUT = { w: 80, h: 106 }
 
-  return g
+const CUTOUTS = import.meta.glob('../assets/day07/*.png', { eager: true, import: 'default' })
+
+const cutoutUrl = (kind) => CUTOUTS[`../assets/day07/${kind}.png`]
+
+const loader = new THREE.TextureLoader()
+const cutoutCache = new Map()
+
+function cutoutTexture(kind) {
+  if (!cutoutCache.has(kind)) {
+    const url = cutoutUrl(kind) || cutoutUrl('troll')
+    const tex = loader.load(url)
+    tex.colorSpace = THREE.SRGBColorSpace
+    pixelate(tex)
+    cutoutCache.set(kind, tex)
+  }
+  return cutoutCache.get(kind)
 }
 
-/**
- * Every gun in the game, drawn in strokes.
- *
- * One set of plans, used twice: held in your hands, and lying on the
- * ground as loot. Each is drawn down the -z axis with the grip at the
- * origin, and reports where its muzzle is so the flash lands on the
- * end of the barrel rather than in the middle of it.
- */
+// ── the guns, as solid blocks ───────────────────────────────────
+//
+// These used to be pen strokes, like everything else. Up close that
+// read as a tangle of wire. They are models now, built the way a
+// 1993 shooter built them: a handful of untapered boxes, flat colour,
+// no curves anywhere, and the only shading is that each of a box's
+// six faces is a slightly different brightness. Nothing is smoothed.
+//
+// A part is [width, height, depth, x, y, z, colour].
+// Forward is -z, up is +y, and the muzzle is where the shot leaves.
+
+const STEEL = 0x7b828c
+const IRON = 0x3c3f46
+const BLACK = 0x23242a
+const WOOD = 0x6b4526
+const BRASS = 0xc2963f
+const GLOW = 0xd04cd9
+
 const GUN_PLANS = {
   pistol: {
-    muzzle: -18,
-    strokes: [
-      [0, 1.4, -18, 0, 1.4, 1, 0.3],       // along the top
-      [0, -0.4, -16, 0, -0.4, 1, 0.3],     // and underneath
-      [0, 1.4, -18, 0, -0.4, -16, 0.3],    // the muzzle
-      [0, 1.6, 1, 0, -3.2, 1, 0.34],       // the breech
-      [0, -3.2, 1, 0, -3.2, 4.4, 0.34],
-      [0, 1.6, 1, 0, 1.2, 4.4, 0.34],
-      [0, 1.2, 4.4, 0, -3.2, 4.4, 0.34],
-      [0, -3, 3.4, 0, -9.5, 6, 0.42],      // the grip
-      [0, -3, 5.4, 0, -9.5, 7.6, 0.42],
-      [0, -9.5, 6, 0, -9.5, 7.6, 0.4],
-      [0, 1.6, -14, 0, 3.4, -14, 0.45],    // the sight
+    muzzle: -19,
+    grip: [0, -5, 5],
+    parts: [
+      [3.2, 2.6, 19, 0, 1.0, -8, STEEL],     // barrel
+      [3.8, 1.6, 11, 0, 2.6, -3, IRON],      // slide
+      [4.4, 4.8, 5, 0, -0.8, 2.6, IRON],     // breech
+      [3.4, 7.5, 3.6, 0, -5.4, 4.8, WOOD],   // grip
+      [1.0, 2.2, 1.0, 0, -2.8, 3.0, STEEL],  // trigger
     ],
-    guard: [0, -3.4, 3.2],
   },
   smg: {
-    muzzle: -17,
-    strokes: [
-      [0, 1.3, -17, 0, 1.3, 2, 0.32],
-      [0, -0.7, -15, 0, -0.7, 2, 0.32],
-      [0, 1.3, -17, 0, -0.7, -15, 0.32],
-      [0, 2, 2, 0, -3.4, 2, 0.4],          // the body
-      [0, 2, 2, 0, 2, 7, 0.4],
-      [0, -3.4, 2, 0, -3.4, 7, 0.4],
-      [0, 2, 7, 0, -3.4, 7, 0.4],
-      [0, -3.4, 3, 0, -11, 4.4, 0.5],      // the magazine, long and straight
-      [0, -3.4, 5.2, 0, -11, 6.6, 0.5],
-      [0, -11, 4.4, 0, -11, 6.6, 0.45],
-      [0, -3.2, 7, 0, -8.5, 9.5, 0.42],    // the grip
-      [0, 0.6, 7, 0, 0.6, 11, 0.34],       // a stub of a stock
+    muzzle: -18,
+    grip: [0, -4.6, 7.4],
+    parts: [
+      [2.6, 2.4, 17, 0, 1.0, -8, STEEL],
+      [4.6, 5.2, 11, 0, 0, 2, IRON],         // body
+      [3.0, 9.0, 2.8, 0, -6.2, 3.4, BLACK],  // magazine
+      [3.2, 6.0, 3.0, 0, -4.4, 7.6, BLACK],  // grip
+      [2.2, 2.2, 6, 0, 0.8, 10, STEEL],      // stub of a stock
+      [1.0, 2.0, 1.0, 0, -2.6, 5.4, STEEL],
     ],
-    guard: [0, -3.6, 6.4],
   },
   ar: {
-    muzzle: -27,
-    strokes: [
-      [0, 1.5, -27, 0, 1.5, 2, 0.34],
-      [0, -0.6, -24, 0, -0.6, 2, 0.34],
-      [0, 1.5, -27, 0, -0.6, -24, 0.34],
-      [0, 2.4, 2, 0, -3.6, 2, 0.42],       // the receiver
-      [0, 2.4, 2, 0, 2.4, 9, 0.42],
-      [0, -3.6, 2, 0, -3.6, 9, 0.42],
-      [0, 2.4, 9, 0, -3.6, 9, 0.42],
-      [0, -3.6, 3.4, 0, -12, 6.5, 0.5],    // the magazine, curved
-      [0, -3.6, 5.6, 0, -12, 8.6, 0.5],
-      [0, -12, 6.5, 0, -12, 8.6, 0.45],
-      [0, -3.4, 9, 0, -8.6, 12, 0.44],     // the grip
-      [0, 1.2, 9, 0, -1.6, 16, 0.42],      // the stock
-      [0, -3, 10.5, 0, -4, 16, 0.42],
-      [0, -1.6, 16, 0, -4, 16, 0.42],
-      [0, 2.4, -20, 0, 4.2, -20, 0.4],     // the sight
-      [0, 4.2, -20, 0, 4.2, -16, 0.4],
+    muzzle: -28,
+    grip: [0, -4.6, 10],
+    parts: [
+      [2.6, 2.4, 25, 0, 1.2, -13, STEEL],
+      [4.2, 4.2, 13, 0, 0.6, -9, IRON],      // handguard
+      [4.8, 5.8, 9, 0, 0, 5, IRON],          // receiver
+      [3.2, 10, 3.0, 0, -6.6, 5, BLACK],     // magazine
+      [3.2, 6.0, 3.0, 0, -4.6, 10, BLACK],   // grip
+      [3.2, 4.2, 8, 0, 0.2, 15, IRON],       // stock
+      [1.6, 2.6, 2.0, 0, 3.8, -18, STEEL],   // sight
+      [1.0, 2.0, 1.0, 0, -2.8, 7.4, STEEL],
     ],
-    guard: [0, -3.8, 8.4],
   },
   shotgun: {
-    muzzle: -30,
-    strokes: [
-      [0, 1.8, -30, 0, 1.8, 2, 0.42],      // a fat barrel
-      [0, -1, -28, 0, -1, 2, 0.42],
-      [0, 1.8, -30, 0, -1, -28, 0.42],
-      [0, -2.4, -20, 0, -2.4, -8, 0.5],    // the pump, under it
-      [0, -4.4, -19, 0, -4.4, -9, 0.5],
-      [0, -2.4, -20, 0, -4.4, -19, 0.45],
-      [0, -2.4, -8, 0, -4.4, -9, 0.45],
-      [0, 2.2, 2, 0, -3.4, 2, 0.44],       // the body
-      [0, 2.2, 2, 0, 2.2, 8, 0.44],
-      [0, -3.4, 2, 0, -3.4, 8, 0.44],
-      [0, -3.2, 8, 0, -7.5, 11, 0.44],     // the grip
-      [0, 1.6, 8, 0, -2, 18, 0.44],        // a long stock
-      [0, -3, 9.5, 0, -5.4, 18, 0.44],
-      [0, -2, 18, 0, -5.4, 18, 0.44],
+    muzzle: -31,
+    grip: [0, -3.4, 10],
+    parts: [
+      [3.6, 3.4, 29, 0, 1.4, -14, STEEL],
+      [4.6, 3.0, 11, 0, -2.8, -13, WOOD],    // the pump
+      [4.8, 5.6, 9, 0, 0, 5, IRON],
+      [3.8, 5.0, 13, 0, -2.2, 14, WOOD],     // grip and stock in one
+      [1.0, 2.0, 1.0, 0, -3.0, 6.4, BRASS],
     ],
-    guard: [0, -3.6, 7.4],
   },
   laser: {
-    muzzle: -26,
-    strokes: [
-      [0, 2.2, -26, 0, 2.2, 3, 0.45],      // a big square barrel
-      [0, -1.4, -24, 0, -1.4, 3, 0.45],
-      [0, 2.2, -26, 0, -1.4, -24, 0.45],
-      [0, 3, 3, 0, -4.4, 3, 0.5],          // the block it sits on
-      [0, 3, 3, 0, 3, 11, 0.5],
-      [0, -4.4, 3, 0, -4.4, 11, 0.5],
-      [0, 3, 11, 0, -4.4, 11, 0.5],
-      [0, -4.2, 4.5, 0, -9.5, 8, 0.46],    // the grip
-      [0, 4.6, 5, 0, 4.6, 9, 0.44],        // a fin on top
-      [0, 4.6, 5, 0, 3, 3.4, 0.44],
+    muzzle: -27,
+    grip: [0, -5, 8],
+    parts: [
+      [4.6, 4.6, 25, 0, 1.0, -12, 0x8d7fd6], // the big square barrel
+      [6.4, 6.4, 1.8, 0, 1.0, -21, BRASS],   // cooling fins
+      [6.4, 6.4, 1.8, 0, 1.0, -15, BRASS],
+      [6.4, 6.4, 1.8, 0, 1.0, -9, BRASS],
+      [6.2, 7.2, 9, 0, 0, 6, IRON],          // the block it sits on
+      [3.4, 6.0, 3.2, 0, -5.0, 8, BLACK],
+      [1.8, 4.2, 5, 0, 5.2, 6, GLOW],        // a fin on top
+      [3.2, 3.2, 2.2, 0, 1.0, -26, GLOW],    // the bit that glows
     ],
-    guard: [0, -4.6, 8.4],
-    rings: [-22, -15, -8],
-    tip: -27,
   },
 }
 
-/** Build one of them. */
-function makeGun(kind, mat) {
+// A box face is lit by which way it points, and by nothing else:
+// no lights in this scene, no gradients, no falloff. +y catches the
+// sky, -y is in its own shadow, and the sides fall between.
+const FACE_SHADE = [0.88, 0.68, 1.12, 0.46, 1.0, 0.6]
+
+const blockCache = new Map()
+
+/** The six flat materials one block is painted with. */
+function blockMats(colour) {
+  if (!blockCache.has(colour)) {
+    blockCache.set(colour, FACE_SHADE.map((k) => {
+      const c = new THREE.Color(colour)
+      c.multiplyScalar(k)
+      return new THREE.MeshBasicMaterial({ color: c })
+    }))
+  }
+  return blockCache.get(colour)
+}
+
+/** Build one of them out of blocks. */
+function makeGun(kind) {
   const plan = GUN_PLANS[kind] || GUN_PLANS.pistol
   const group = new THREE.Group()
 
-  for (const [ax, ay, az, bx, by, bz, r] of plan.strokes) {
-    group.add(stroke(ax, ay, az, bx, by, bz, r, mat))
-  }
-
-  if (plan.guard) {
-    const guard = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.26, 5, 10), mat)
-    guard.position.set(plan.guard[0], plan.guard[1], plan.guard[2])
-    guard.rotation.y = Math.PI / 2
-    group.add(guard)
-  }
-
-  // the laser's cooling rings, and the bit that glows
-  for (const z of plan.rings || []) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(3, 0.35, 5, 12), mat)
-    ring.position.set(0, 0.4, z)
-    group.add(ring)
-  }
-  if (plan.tip !== undefined) {
-    const tip = new THREE.Mesh(
-      new THREE.SphereGeometry(2.2, 8, 6),
-      new THREE.MeshBasicMaterial({ color: 0xc044c9 }),
-    )
-    tip.position.set(0, 0.4, plan.tip)
-    group.add(tip)
+  for (const [w, h, d, x, y, z, colour] of plan.parts) {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), blockMats(colour))
+    box.position.set(x, y, z)
+    group.add(box)
   }
 
   group.userData.muzzle = plan.muzzle
@@ -529,31 +421,26 @@ function glowTexture() {
 function makeFighter(f) {
   const group = new THREE.Group()
 
-  // Their own pot of ink. The materials are shared everywhere else,
-  // so tinting a shared one to show a hit turned every stroke in the
-  // world red — tree trunks included.
-  const mat = new THREE.MeshBasicMaterial({ color: INK })
+  // Their own material, so tinting one of them red for a hit does not
+  // turn every standee in the world red along with it.
+  const mat = new THREE.MeshBasicMaterial({
+    map: cutoutTexture(f.skin.kind),
+    transparent: true,
+    alphaTest: 0.35,
+    side: THREE.DoubleSide,
+  })
 
-  const legs = new THREE.Group()
-  legs.add(stroke(-9, 0, 0, 0, 30, 0, 1.4, mat), stroke(9, 0, 0, 0, 30, 0, 1.4, mat))
+  const H = 118
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(H * (CUT.w / CUT.h), H), mat)
+  board.position.y = H / 2
 
-  const torso = new THREE.Group()
-  // drawn from the hip, so the whole body can bob on one position
-  torso.add(stroke(0, 0, 0, 0, 28, 0, 1.7, mat))
-  // arms: one out to the side, one forward holding the gun
-  torso.add(stroke(0, 22, 0, -15, 10, 0, 1.3, mat))
-  torso.add(stroke(0, 22, 0, 13, 16, 10, 1.3, mat))
-  torso.position.y = 30
-
-  const head = memeHead(f.skin.kind, mat)
-  head.position.y = 72
-
-  const gun = makeGun(f.gun || 'pistol', mat)
+  const inkMat = new THREE.MeshBasicMaterial({ color: INK })
+  const gun = makeGun(f.gun || 'pistol')
   gun.scale.setScalar(0.85)
-  gun.position.set(13, 46, 14)
+  gun.position.set(26, 56, 10)
   gun.rotation.y = -0.25
 
-  group.add(legs, torso, head, gun)
+  group.add(board, gun)
 
   // the health bar that floats over them, ruled in pen
   const bar = new THREE.Group()
@@ -565,10 +452,10 @@ function makeFighter(f) {
   fill.position.z = 0.6
   edge.position.z = 0.3
   bar.add(back, edge, fill)
-  bar.position.y = 104
+  bar.position.y = H + 16
   group.add(bar)
 
-  group.userData = { legs, torso, head, gun, bar, fill, ink: mat, gunKind: f.gun || 'pistol' }
+  group.userData = { board, gun, bar, fill, ink: inkMat, tint: mat, gunKind: f.gun || 'pistol', h: H }
   return group
 }
 
@@ -579,14 +466,14 @@ export function createRenderer(canvas, game) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
 
   const scene = new THREE.Scene()
-  // The sky is the paper, so distance fades into the page.
-  scene.background = new THREE.Color(PAPER)
-  scene.fog = new THREE.Fog(PAPER, FOG_NEAR, FOG_FAR)
+  // A proper sky, and haze the same colour so distance melts into it.
+  const SKY = 0x9ad7ef
+  scene.background = new THREE.Color(SKY)
+  scene.fog = new THREE.Fog(SKY, FOG_NEAR, FOG_FAR)
 
   const camera = new THREE.PerspectiveCamera(72, 1, 1, 4200)
 
   const { buildings, trees, loot, fighters, storm } = game.world()
-  const WORLD = 2600
 
   // ── the ground, and the roads ruled across it ─────────────────────
 
@@ -594,21 +481,24 @@ export function createRenderer(canvas, game) {
   grass.repeat.set(90, 90)
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(WORLD * 2.2, WORLD * 2.2),
-    new THREE.MeshBasicMaterial({ map: grass, color: 0xffffff }),
+    new THREE.MeshBasicMaterial({ map: grass, color: 0x86c45c }),
   )
   ground.rotation.x = -Math.PI / 2
   ground.position.set(WORLD / 2, 0, WORLD / 2)
   scene.add(ground)
 
-  // the paved middle: blank paper, so the city reads as a clean patch
-  const paving = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1420), paperFill())
+  // the paved middle, in a warm concrete so the town reads as a patch
+  const paving = new THREE.Mesh(
+    new THREE.PlaneGeometry(TOWN * 2, TOWN * 2),
+    new THREE.MeshBasicMaterial({ color: 0xd9cfbb }),
+  )
   paving.rotation.x = -Math.PI / 2
   paving.position.set(WORLD / 2, 0.6, WORLD / 2)
   scene.add(paving)
 
   const roadHatch = hatchTexture(12, 0.32)
   roadHatch.repeat.set(60, 4)
-  for (const [w, d] of [[WORLD * 2, 96], [96, WORLD * 2]]) {
+  for (const [w, d] of [[WORLD * 2, 120], [120, WORLD * 2]]) {
     const road = new THREE.Mesh(
       new THREE.PlaneGeometry(w, d),
       new THREE.MeshBasicMaterial({ map: roadHatch.clone(), transparent: true }),
@@ -632,6 +522,11 @@ export function createRenderer(canvas, game) {
   const towerTex = windowTexture(0.45)
   const houseTex = windowTexture(0.3)
 
+  // a paint job each, so the skyline is not twelve grey boxes
+  const TOWER_PAINT = [0xef8f6a, 0x6fb7d8, 0xf2c45c, 0x9d8ed6, 0x71c295, 0xe98fae]
+  const HOUSE_PAINT = [0xf4d7a8, 0xe9a57c, 0xcfe0a2, 0xb6d4ea, 0xf0b9bd]
+  let paintN = 0
+
   for (const b of buildings) {
     const cx = b.x + b.w / 2
     const cz = b.y + b.h / 2
@@ -642,7 +537,10 @@ export function createRenderer(canvas, game) {
     tex.anisotropy = renderer.capabilities.getMaxAnisotropy()
 
     const geo = new THREE.BoxGeometry(b.w, b.height, b.h)
-    const box = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, color: 0xffffff }))
+    const paint = b.kind === 'clock'
+      ? 0xf0e4cd
+      : (isHouse ? HOUSE_PAINT : TOWER_PAINT)[paintN++ % (isHouse ? HOUSE_PAINT.length : TOWER_PAINT.length)]
+    const box = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, color: paint }))
     box.position.set(cx, b.height / 2, cz)
     scene.add(box)
 
@@ -652,7 +550,7 @@ export function createRenderer(canvas, game) {
 
     // a roof, hatched in so the tops read as solid
     const roofGeo = new THREE.BoxGeometry(b.w + 8, 10, b.h + 8)
-    const roof = inked(roofGeo, 0.92)
+    const roof = new THREE.Mesh(roofGeo, new THREE.MeshBasicMaterial({ color: isHouse ? 0xb4503f : 0x5b6472 }))
     roof.position.set(cx, b.height + 5, cz)
     scene.add(roof)
 
@@ -688,8 +586,14 @@ export function createRenderer(canvas, game) {
 
   if (trees.length > 0) {
     const coneGeo = new THREE.ConeGeometry(1, 1, 7)
-    const foliage = new THREE.InstancedMesh(coneGeo, paperFill(0.97), trees.length)
-    const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 6), inkSolid, trees.length)
+    const foliage = new THREE.InstancedMesh(
+      coneGeo, new THREE.MeshBasicMaterial({ color: 0x3f8f52 }), trees.length,
+    )
+    const trunks = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(1, 1, 1, 6),
+      new THREE.MeshBasicMaterial({ color: 0x7a5230 }),
+      trees.length,
+    )
 
     // One LineSegments for every tree on the map: drawing each outline
     // as its own object was hundreds of draw calls for no gain.
@@ -746,7 +650,7 @@ export function createRenderer(canvas, game) {
 
     // the thing itself: the gun you are about to pick up, not a crystal
     const mesh = new THREE.Group()
-    const model = item.shield ? makeShield(inkSolid) : makeGun(item.gun, inkSolid)
+    const model = item.shield ? makeShield(inkSolid) : makeGun(item.gun)
     model.scale.setScalar(item.mega ? 1.5 : item.shield ? 1.3 : 1.1)
     model.rotation.x = 0.12
     mesh.add(model)
@@ -808,7 +712,7 @@ export function createRenderer(canvas, game) {
   const beamPool = []
   for (let i = 0; i < 6; i++) {
     const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(5, 5, 1400, 8),
+      new THREE.CylinderGeometry(3, 3, 1400, 8),
       new THREE.MeshBasicMaterial({ color: 0xc044c9, transparent: true, opacity: 0.85 }),
     )
     beam.rotation.z = Math.PI / 2
@@ -868,7 +772,7 @@ export function createRenderer(canvas, game) {
 
   const held = {}
   for (const kind of Object.keys(GUN_PLANS)) {
-    const model = makeGun(kind, gunInk)
+    const model = makeGun(kind)
     model.visible = false
     viewGun.add(model)
     held[kind] = model
@@ -902,15 +806,18 @@ export function createRenderer(canvas, game) {
     model.visible = true
 
     const plan = GUN_PLANS[next]
-    hand.position.set(0, plan.guard[1] - 1.4, plan.guard[2] + 1.6)
+    hand.position.set(0, plan.grip[1] - 1.4, plan.grip[2] + 1.6)
     flash.position.set(0, 0.6, plan.muzzle - 3)
   }
   hold('pistol')
 
   viewGun.add(hand, flash)
-  viewGun.position.set(9, -7, -27)
-  viewGun.rotation.set(0.03, -0.1, 0.02)
-  viewGun.scale.setScalar(0.62)
+  // Blocks take up far more room than the old strokes did, so the
+  // gun sits lower and further in than it used to, or it runs off
+  // the right of a tall window.
+  viewGun.position.set(6.5, -9, -26)
+  viewGun.rotation.set(0.04, -0.13, 0.02)
+  viewGun.scale.setScalar(0.5)
 
   // The gun lives in its own little scene, drawn on top of the world
   // with the depth buffer wiped first. Keeping it in the main scene
@@ -965,6 +872,9 @@ export function createRenderer(canvas, game) {
   let time = 0
   const hurtInk = new THREE.Color(0xc0241c)
   const plainInk = new THREE.Color(INK)
+  const hurtTint = new THREE.Color(0xff6f62)
+  const white = new THREE.Color(0xffffff)
+  const scratchVec = new THREE.Vector3()
 
   function render(dt) {
     time += dt
@@ -979,21 +889,20 @@ export function createRenderer(canvas, game) {
 
       // a bob while they are moving, so nobody glides
       const bob = Math.sin(f.step * 2) * 2.2
-      rig.userData.torso.position.y = 30 + bob
-      rig.userData.head.position.y = 72 + bob
-      rig.userData.gun.position.y = 46 + bob
-
-      // the face is drawn flat, so it is turned to face the reader
-      rig.userData.head.lookAt(camera.position)
+      const board = rig.userData.board
+      board.position.y = rig.userData.h / 2 + bob
+      // a standee is a flat board: turn the whole thing to the camera
+      board.lookAt(camera.position.x, board.getWorldPosition(scratchVec).y, camera.position.z)
+      rig.userData.gun.position.y = 56 + bob
 
       // and they carry whatever they picked up, same as you do
       if (f.gun !== rig.userData.gunKind) {
         const old = rig.userData.gun
         rig.remove(old)
         old.traverse((o) => { if (o.geometry) o.geometry.dispose() })
-        const next = makeGun(f.gun, rig.userData.ink)
+        const next = makeGun(f.gun)
         next.scale.setScalar(0.85)
-        next.position.set(13, rig.userData.gun.position.y, 14)
+        next.position.set(26, rig.userData.gun.position.y, 10)
         next.rotation.y = -0.25
         rig.add(next)
         rig.userData.gun = next
@@ -1002,6 +911,7 @@ export function createRenderer(canvas, game) {
 
       // a hit goes through in red biro, on that person alone
       rig.userData.ink.color.copy(f.hurt > 0 ? hurtInk : plainInk)
+      rig.userData.tint.color.copy(f.hurt > 0 ? hurtTint : white)
 
       const bar = rig.userData.bar
       bar.lookAt(camera.position)
@@ -1027,10 +937,20 @@ export function createRenderer(canvas, game) {
       }
     }
 
-    // tracers
+    // Tracers, but only the ones near you. With ninety-nine of them
+    // alive and shooting all match, drawing every shot on the island
+    // turns the sky into a cat's cradle; past about a screen's worth
+    // of ground you would not see the round anyway.
+    const me = game.player
+    const NEAR = 1200 * 1200
     let n = 0
     for (const b of bullets) {
       if (n >= MAX_TRACERS) break
+      if (me) {
+        const dx = b.x - me.x
+        const dy = b.y - me.y
+        if (dx * dx + dy * dy > NEAR) continue
+      }
       const i6 = n * 6
       const back = b.beam ? 90 : 26
       tracerPos[i6] = b.x
@@ -1062,10 +982,14 @@ export function createRenderer(canvas, game) {
       holder.visible = true
       holder.position.set(flash.x, 52, flash.y)
       holder.rotation.y = Math.atan2(Math.cos(flash.a), Math.sin(flash.a))
+      // the beam runs as far as it actually reached, and while the
+      // trigger is held it is simply on rather than flashing
+      const len = flash.len ?? 1400
       const child = holder.children[0]
-      child.position.set(0, 0, 700)
+      child.position.set(0, 0, len / 2)
       child.rotation.set(Math.PI / 2, 0, 0)
-      child.material.opacity = Math.max(0, flash.life / 0.12) * 0.85
+      child.scale.set(1, len / 1400, 1)
+      child.material.opacity = 0.55 + Math.max(0, flash.life / 0.1) * 0.4
       child.visible = true
     })
 
