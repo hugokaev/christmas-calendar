@@ -1,0 +1,672 @@
+.day08 {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip; /* hidden still lets focus scroll it sideways */
+  background:
+    linear-gradient(
+      #2a3a6b 0 12%, #34497e 12% 24%, #415a91 24% 36%,
+      #5470a6 36% 48%, #6c88b8 48% 60%, #8aa3c9 60% 100%
+    );
+  image-rendering: pixelated;
+  font-family: 'Pixelify Sans', system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.day08--black {
+  background: #000;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+body:has(.day08--black) .backarrow,
+body:has(.day08--out) .backarrow {
+  color: #fff;
+}
+body:has(.day08--black) .backarrow:hover,
+body:has(.day08--out) .backarrow:hover,
+body:has(.day08--black) .backarrow:focus-visible,
+body:has(.day08--out) .backarrow:focus-visible {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* ── Intro and end screens ── */
+.day08__intro,
+.day08__end {
+  text-align: center;
+  padding: 24px;
+  max-width: 32rem;
+}
+
+.day08__intro-text {
+  font-size: clamp(1.25rem, 5vw, 2rem);
+  margin: 0 0 24px;
+  animation: day08-fade 1.2s ease-out both;
+}
+
+.day08__intro-note {
+  font-size: 0.875rem;
+  opacity: 0.6;
+  margin: 0 0 32px;
+  animation: day08-fade 1.2s 0.6s ease-out both;
+}
+
+.day08__intro-tap {
+  font-size: 0.875rem;
+  opacity: 0.8;
+  margin: 0;
+  animation: day08-fade 1.2s 1.4s ease-out both, day08-pulse 2s 2.6s infinite;
+}
+
+.day08__egg {
+  position: relative;
+  width: 120px;
+  margin: 0 auto 24px;
+  /* Three wobbles, a crack (the flash), then a gentle idle sway.
+     The sounds in day08-sound.js egg() follow the same timings. */
+  animation:
+    day08-fade 0.4s ease-out both,
+    day08-hatch 2s steps(1, end) both,
+    day08-wobble 2.4s 2.4s ease-in-out infinite;
+}
+
+.day08__egg-flash {
+  position: absolute;
+  inset: -40%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8d0 0 30%, transparent 65%);
+  opacity: 0;
+  pointer-events: none;
+  animation: day08-flash 0.9s 1.8s ease-out both;
+}
+
+.day08__end-title {
+  font-size: clamp(1.5rem, 6vw, 2.25rem);
+  margin: 0 0 8px;
+  animation: day08-fade 0.6s 2.1s ease-out both;
+}
+
+.day08__end-text {
+  opacity: 0.8;
+  margin: 0 0 32px;
+  animation: day08-fade 0.6s 2.4s ease-out both;
+}
+
+.day08__restart {
+  animation: day08-fade 0.6s 2.8s ease-out both;
+}
+
+.day08__mute {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 6;
+  width: 42px;
+  height: 42px;
+  font-size: 1.125rem;
+  line-height: 1;
+  background: #fffdf6;
+  border: none;
+  box-shadow: 0 0 0 3px #2b1d2a, inset 0 -4px 0 #d8cfb8;
+  cursor: pointer;
+}
+
+.day08__restart {
+  font: inherit;
+  font-size: 0.8125rem;
+  color: #fff;
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+/* ── Street ── */
+.day08__track {
+  display: flex;
+  width: 200vw;
+  height: 100%;
+  transition: transform 0.9s cubic-bezier(0.6, 0, 0.3, 1);
+}
+
+.day08__track--plant {
+  transform: translateX(-100vw);
+}
+
+.day08__section {
+  position: relative;
+  width: 100vw;
+  height: 100%;
+}
+
+.day08__row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 22%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(10px, 4vw, 48px);
+  padding: 0 12px;
+}
+
+.day08__ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 22px, rgba(0, 0, 0, 0.12) 22px 24px),
+    repeating-linear-gradient(0deg, transparent 0 14px, rgba(0, 0, 0, 0.12) 14px 16px),
+    #8d8f9c;
+  border-top: 8px solid #eef3ff;
+  box-shadow: inset 0 8px 0 #c9d3ea;
+}
+
+/* Pixel snow: two tiled layers of square flakes drifting down. */
+.day08__snow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -160px;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' shape-rendering='crispEdges'%3E%3Cg fill='%23fff'%3E%3Crect x='12' y='8' width='4' height='4'/%3E%3Crect x='70' y='30' width='4' height='4'/%3E%3Crect x='130' y='14' width='4' height='4'/%3E%3Crect x='40' y='76' width='4' height='4'/%3E%3Crect x='104' y='96' width='4' height='4'/%3E%3Crect x='150' y='70' width='4' height='4'/%3E%3Crect x='20' y='128' width='4' height='4'/%3E%3Crect x='86' y='140' width='4' height='4'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.85;
+  animation: day08-snow 6s linear infinite;
+}
+
+.day08__snow--b {
+  top: -220px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' shape-rendering='crispEdges'%3E%3Cg fill='%23fff'%3E%3Crect x='30' y='20' width='3' height='3'/%3E%3Crect x='120' y='50' width='3' height='3'/%3E%3Crect x='190' y='110' width='3' height='3'/%3E%3Crect x='60' y='150' width='3' height='3'/%3E%3Crect x='160' y='190' width='3' height='3'/%3E%3Crect x='8' y='96' width='3' height='3'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.55;
+  animation: day08-snow-b 10s linear infinite;
+}
+
+.day08__stars {
+  position: absolute;
+  inset: 0 0 50%;
+  pointer-events: none;
+  background-image:
+    linear-gradient(#fff6c8, #fff6c8), linear-gradient(#fff6c8, #fff6c8),
+    linear-gradient(#fff6c8, #fff6c8), linear-gradient(#fff6c8, #fff6c8),
+    linear-gradient(#fff6c8, #fff6c8);
+  background-size: 3px 3px;
+  background-repeat: no-repeat;
+  background-position: 12% 20%, 33% 9%, 58% 26%, 77% 14%, 91% 32%;
+  animation: day08-twinkle 3s steps(2) infinite;
+}
+
+.day08__place {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: #1a1a1a;
+}
+
+.day08__place:disabled {
+  cursor: default;
+}
+
+.day08__box {
+  display: block;
+  width: clamp(92px, 29vw, 220px);
+  margin-bottom: -2px;
+  transition: transform 0.15s steps(3);
+  filter: drop-shadow(4px 0 0 rgba(0, 0, 0, 0.18));
+}
+
+@media (hover: hover) {
+  .day08__place:not(:disabled):hover .day08__box {
+    transform: translateY(-4px);
+  }
+}
+
+.day08__place:not(:disabled):active .day08__box {
+  transform: translateY(2px);
+}
+
+.day08__label {
+  font-size: clamp(0.5625rem, 2.3vw, 0.875rem);
+  color: #fff8e6;
+  background: #5b3a29;
+  padding: 3px 7px;
+  box-shadow: 0 0 0 2px #2b1d2a, inset 0 -3px 0 #3f271b;
+  border-top: 3px solid var(--c);
+  white-space: nowrap;
+}
+
+.day08__closed {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, 10%) rotate(-12deg);
+  background: #fff;
+  color: #c8102e;
+  border: 2px solid #c8102e;
+  padding: 2px 6px;
+  font-size: clamp(0.75rem, 3vw, 1rem);
+  z-index: 3;
+}
+
+.is-whirring {
+  animation: day08-whirr 0.12s linear infinite;
+  filter: brightness(1.35) saturate(1.2);
+}
+
+/* ── Power cut ── */
+.day08__dark {
+  position: absolute;
+  inset: 0;
+  background: #05070d;
+  pointer-events: none;
+  transition: opacity 1s ease-out;
+  z-index: 2;
+}
+
+.day08__arrow {
+  position: absolute;
+  top: 26%;
+  transform: translateY(-50%);
+  z-index: 4;
+  font: inherit;
+  font-size: 2rem;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: #f5b700;
+  color: #1a1a1a;
+  cursor: pointer;
+  box-shadow: 0 0 24px rgba(245, 183, 0, 0.7);
+}
+
+.day08__arrow--right {
+  right: 12px;
+  animation: day08-nudge 1.4s ease-in-out infinite;
+}
+
+.day08__arrow--left {
+  left: 12px;
+}
+
+/* ── Dialogue ── */
+.day08__dialogue {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(640px, calc(100vw - 24px));
+  min-height: 120px;
+  z-index: 5;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  text-align: left;
+  font: inherit;
+  color: #1a1a1a;
+  background: #fffdf6;
+  border: 4px solid #1a1a1a;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25);
+  padding: 12px 14px;
+  cursor: pointer;
+}
+
+.day08__portrait {
+  flex: none;
+  width: clamp(56px, 16vw, 84px);
+  border: 4px solid #1a1a1a;
+  box-shadow: 0 0 0 2px #fffdf6, 0 0 0 4px #1a1a1a;
+  margin: 2px;
+}
+
+.day08__speech {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 90px;
+  position: relative;
+}
+
+.day08__name {
+  align-self: flex-start;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #fff;
+  padding: 1px 8px;
+  box-shadow: 0 0 0 2px #1a1a1a;
+}
+
+.day08__mention {
+  font-weight: 700;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.25);
+}
+
+.day08__text {
+  font-size: clamp(1rem, 3.8vw, 1.1875rem);
+  line-height: 1.35;
+}
+
+.day08__more {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font-size: 0.75rem;
+  animation: day08-pulse 1s infinite;
+}
+
+/* ── Exercise and run cards ── */
+.day08__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 16px;
+}
+
+.day08__card {
+  width: min(360px, 100%);
+  background: #fffdf6;
+  border: 4px solid #1a1a1a;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25);
+  padding: 20px;
+  text-align: center;
+  color: #1a1a1a;
+}
+
+.day08__card-kicker {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.day08__card-title {
+  margin: 6px 0 4px;
+  font-size: 1.25rem;
+}
+
+.day08__card-big {
+  margin: 0 0 18px;
+  font-size: 2.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.day08__go {
+  font: inherit;
+  font-size: 1.0625rem;
+  width: 100%;
+  padding: 12px;
+  background: #1f8a3a;
+  color: #fff;
+  border: 3px solid #1a1a1a;
+  cursor: pointer;
+}
+
+.day08__go:disabled {
+  background: #b9b9b9;
+  color: #555;
+  cursor: not-allowed;
+}
+
+.day08__retry {
+  margin-top: 10px;
+  font: inherit;
+  font-size: 0.9375rem;
+  width: 100%;
+  padding: 9px;
+  background: #fffdf6;
+  color: #c8102e;
+  border: 3px solid #c8102e;
+  cursor: pointer;
+}
+
+.day08__skip {
+  margin-top: 10px;
+  font: inherit;
+  font-size: 0.75rem;
+  background: none;
+  border: none;
+  color: #888;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@keyframes day08-fade {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes day08-hatch {
+  0% { transform: rotate(0); }
+  10% { transform: rotate(-12deg); }
+  14% { transform: rotate(12deg); }
+  18% { transform: rotate(0); }
+  37% { transform: rotate(-14deg); }
+  41% { transform: rotate(14deg); }
+  45% { transform: rotate(0); }
+  65% { transform: rotate(-16deg) translateY(-4px); }
+  69% { transform: rotate(16deg) translateY(-4px); }
+  73% { transform: rotate(0); }
+  90% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+@keyframes day08-flash {
+  0% { opacity: 0; transform: scale(0.4); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.3); }
+}
+
+@keyframes day08-pulse {
+  50% { opacity: 0.3; }
+}
+
+@keyframes day08-wobble {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-6deg); }
+  40% { transform: rotate(5deg); }
+  60% { transform: rotate(0); }
+}
+
+@keyframes day08-whirr {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-2px, 1px); }
+  50% { transform: translate(2px, -1px); }
+  75% { transform: translate(-1px, -2px); }
+}
+
+@keyframes day08-nudge {
+  50% { transform: translate(6px, -50%); }
+}
+
+@keyframes day08-bounce {
+  50% { transform: translate(-50%, -6px); }
+}
+
+@keyframes day08-snow {
+  to { transform: translateY(160px); }
+}
+
+@keyframes day08-snow-b {
+  to { transform: translateY(220px); }
+}
+
+@keyframes day08-twinkle {
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day08__track { transition: none; }
+  .day08__egg,
+  .day08__arrow--right,
+  .is-whirring,
+  .day08__intro-tap,
+  .day08__more,
+  .day08__snow,
+  .day08__stars,
+  .day08__marker,
+  .day08__person {
+    animation: none;
+  }
+
+}
+
+/* ── Inside a shop ── */
+.day08__inside {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #120d14;
+}
+
+.day08__room {
+  position: relative;
+  width: min(100vw, calc(100dvh * 1.6));
+  aspect-ratio: 128 / 80;
+  image-rendering: pixelated;
+}
+
+/* Tall phone screens: zoom the shop in around the person and crop the
+   sides. The power plant stays whole so the worker and wheel both fit. */
+@media (max-aspect-ratio: 3 / 4) {
+  .day08__inside {
+    overflow: clip;
+  }
+
+  .day08__room--zoom {
+    width: 165vw;
+    margin-inline: -32.5vw; /* centre the overflow */
+  }
+}
+
+.day08__person {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  animation: day08-fade 0.4s ease-out both;
+}
+
+.day08__person:disabled {
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .day08__person:not(:disabled):hover {
+    filter: drop-shadow(0 0 0 #fff) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff);
+  }
+}
+
+.day08__wheel {
+  position: absolute;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.day08__runner {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+/* The "talk to me" / "go here" marker. */
+.day08__marker {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 6px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--c);
+  box-shadow: 0 0 0 3px #1a1a1a, 0 4px 0 3px #1a1a1a;
+  animation: day08-bounce 0.9s steps(3) infinite;
+  pointer-events: none;
+}
+
+.day08__place .day08__marker {
+  bottom: auto;
+  top: -46px;
+}
+
+.day08__exit {
+  position: absolute;
+  top: 10px;
+  right: 66px;
+  z-index: 4;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: #fff8e6;
+  background: #5b3a29;
+  border: none;
+  box-shadow: 0 0 0 3px #2b1d2a, inset 0 -4px 0 #3f271b;
+  padding: 8px 14px 10px;
+  cursor: pointer;
+}
+
+.day08__hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  margin: 0;
+  text-align: center;
+  color: #fff8e6;
+  font-size: 0.9375rem;
+  text-shadow: 2px 2px 0 #2b1d2a;
+  z-index: 4;
+  pointer-events: none;
+  animation: day08-pulse 2s infinite;
+}
+
+body:has(.day08__inside) .backarrow {
+  color: #fff;
+}
+
+/* ── The run panel, over the power plant ── */
+.day08__runpanel {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  width: min(300px, calc(100vw - 120px));
+  background: #fffdf6;
+  border: 4px solid #1a1a1a;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25);
+  padding: 10px 14px 12px;
+  text-align: center;
+  color: #1a1a1a;
+}
+
+.day08__run-clock {
+  margin: 0 0 8px;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}

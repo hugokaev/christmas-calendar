@@ -1,0 +1,80 @@
+.gegg {
+  display: flex;
+  justify-content: flex-end;
+  margin: -8px 0 8px;
+}
+
+.gegg__button {
+  background: #fff;
+  border: 1px solid #000;
+  padding: 6px 10px;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.gegg__button:hover {
+  background: #f2f2f2;
+}
+
+.gegg__egg {
+  display: inline-block;
+  image-rendering: pixelated;
+}
+
+.gegg__egg--small {
+  width: 22px;
+}
+
+.gegg__egg--big {
+  width: 120px;
+  margin-bottom: 16px;
+  animation: gegg-wobble 2.4s ease-in-out infinite;
+}
+
+.gegg__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 16px;
+}
+
+.gegg__panel {
+  background: #fff;
+  border: 1px solid #000;
+  padding: 28px 24px 20px;
+  width: min(320px, 100%);
+  text-align: center;
+}
+
+.gegg__title {
+  margin: 0 0 6px;
+  font-size: 1.125rem;
+}
+
+.gegg__text {
+  margin: 0 0 16px;
+  font-size: 0.875rem;
+  color: #555;
+}
+
+.gegg__close {
+  font: inherit;
+  background: none;
+  border: 1px solid #000;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+@keyframes gegg-wobble {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-6deg); }
+  40% { transform: rotate(5deg); }
+  60% { transform: rotate(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gegg__egg--big { animation: none; }
+}
