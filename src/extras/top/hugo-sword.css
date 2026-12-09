@@ -1,0 +1,78 @@
+.hsword {
+  display: flex;
+  justify-content: flex-end;
+  margin: -8px 0 8px;
+}
+
+.hsword__button {
+  background: #fff;
+  border: 1px solid #000;
+  padding: 6px 10px;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.hsword__button:hover {
+  background: #f2f2f2;
+}
+
+.hsword__blade {
+  display: inline-block;
+  image-rendering: pixelated;
+}
+
+.hsword__blade--small {
+  width: 22px;
+}
+
+.hsword__blade--big {
+  width: 120px;
+  margin-bottom: 16px;
+  animation: hsword-shine 3s ease-in-out infinite;
+}
+
+.hsword__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 16px;
+}
+
+.hsword__panel {
+  background: #fff;
+  border: 1px solid #000;
+  padding: 28px 24px 20px;
+  width: min(320px, 100%);
+  text-align: center;
+}
+
+.hsword__title {
+  margin: 0 0 6px;
+  font-size: 1.125rem;
+}
+
+.hsword__text {
+  margin: 0 0 16px;
+  font-size: 0.875rem;
+  color: #555;
+}
+
+.hsword__close {
+  font: inherit;
+  background: none;
+  border: 1px solid #000;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+@keyframes hsword-shine {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hsword__blade--big { animation: none; }
+}
