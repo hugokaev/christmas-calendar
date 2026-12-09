@@ -1,0 +1,498 @@
+/* The calendar page as a snowy pixel board.
+
+   Everything is scoped to body:has(.hugo-yule), which is only true on
+   the main calendar page — the editor and the day pages keep the plain
+   white they already had. Nothing here edits a shared file. */
+
+.hugo-yule {
+  display: none;
+}
+
+/* ── the board itself: big red painted planks, under snow ─────── */
+body:has(.hugo-yule) {
+  /*
+    Top to bottom: chunky snow specks, the nails, the plank seams, the
+    grain, and the red. Every stop is hard, so nothing in the
+    background is ever a soft gradient — it stays pixel art, and the
+    blocks are deliberately large.
+
+    The tiles are inline SVG and deliberately contain no "#", since a
+    raw hash inside url() ends the URL early.
+  */
+  background-image:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='144' height='144' viewBox='0 0 144 144' shape-rendering='crispEdges'><g fill='white' fill-opacity='0.55'><rect x='12' y='20' width='6' height='6'/><rect x='78' y='8' width='4' height='4'/><rect x='112' y='50' width='6' height='6'/><rect x='44' y='78' width='4' height='4'/><rect x='92' y='104' width='6' height='6'/><rect x='20' y='124' width='4' height='4'/><rect x='132' y='90' width='4' height='4'/><rect x='60' y='40' width='4' height='4'/></g><g fill='white' fill-opacity='0.2'><rect x='34' y='56' width='4' height='4'/><rect x='104' y='22' width='4' height='4'/><rect x='70' y='128' width='4' height='4'/><rect x='126' y='136' width='4' height='4'/></g></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='104' height='208' viewBox='0 0 104 208' shape-rendering='crispEdges'><g fill='rgb(42,8,8)' fill-opacity='0.7'><rect x='10' y='14' width='6' height='6'/><rect x='88' y='14' width='6' height='6'/><rect x='10' y='188' width='6' height='6'/><rect x='88' y='188' width='6' height='6'/></g><g fill='rgb(255,236,214)' fill-opacity='0.18'><rect x='11' y='14' width='3' height='3'/><rect x='89' y='14' width='3' height='3'/><rect x='11' y='188' width='3' height='3'/><rect x='89' y='188' width='3' height='3'/></g><g fill='rgb(255,236,214)' fill-opacity='0.07'><rect x='20' y='60' width='40' height='3'/><rect x='56' y='140' width='34' height='3'/></g></svg>"),
+    repeating-linear-gradient(90deg,
+      rgba(255, 236, 214, 0.09) 0 3px,
+      rgba(0, 0, 0, 0) 3px 98px,
+      rgba(40, 6, 6, 0.75) 98px 104px),
+    repeating-linear-gradient(180deg,
+      rgba(40, 6, 6, 0.55) 0 3px,
+      rgba(0, 0, 0, 0) 3px 202px,
+      rgba(255, 236, 214, 0.07) 202px 208px),
+    repeating-linear-gradient(180deg,
+      rgba(0, 0, 0, 0.07) 0 4px,
+      rgba(255, 255, 255, 0.02) 4px 8px),
+    linear-gradient(180deg, rgb(142, 31, 27) 0%, rgb(142, 31, 27) 100%);
+  background-size: 144px 144px, 104px 208px, 104px 208px, 104px 208px, auto, auto;
+  background-color: rgb(142, 31, 27);
+  background-attachment: scroll;
+  min-height: 100vh;
+  color: #fff3e8;
+  font-family: 'Pixelify Sans', monospace;
+}
+
+/* ── snow lying along the top of the board ─────────────────────── */
+body:has(.hugo-yule) .page::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 40px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='40' viewBox='0 0 96 40' shape-rendering='crispEdges'><g fill='rgb(250,252,255)'><rect x='0' y='0' width='96' height='18'/><rect x='0' y='18' width='15' height='6'/><rect x='21' y='18' width='27' height='9'/><rect x='27' y='27' width='12' height='6'/><rect x='54' y='18' width='18' height='6'/><rect x='78' y='18' width='14' height='11'/><rect x='81' y='29' width='6' height='5'/></g><g fill='rgb(206,224,247)'><rect x='0' y='15' width='96' height='3'/><rect x='27' y='24' width='12' height='3'/><rect x='78' y='26' width='14' height='3'/></g></svg>");
+  background-size: 96px 40px;
+  background-repeat: repeat-x;
+}
+
+body:has(.hugo-yule) .page {
+  position: relative;
+  padding-top: 56px;
+}
+
+/* ── the bar of links, carved into the board ───────────────────── */
+body:has(.hugo-yule) .topbar,
+body:has(.hugo-yule) .topbar a,
+body:has(.hugo-yule) .topbar__who {
+  color: #fdf4e6;
+  font-size: 0.9rem;
+}
+
+body:has(.hugo-yule) .topbar a {
+  text-decoration: none;
+  padding: 3px 10px;
+  background: rgba(26, 16, 11, 0.5);
+  box-shadow: 0 0 0 2px rgba(255, 240, 220, 0.25);
+}
+
+body:has(.hugo-yule) .topbar a:hover,
+body:has(.hugo-yule) .topbar__link--here {
+  color: #1a120c;
+  background: #f4f8ff;
+  box-shadow: 0 0 0 2px #1a120c;
+}
+
+body:has(.hugo-yule) .topbar__button {
+  color: #fdf4e6;
+  border: none;
+  box-shadow: 0 0 0 2px rgba(255, 240, 220, 0.45);
+  background: rgba(26, 16, 11, 0.5);
+  padding: 3px 10px;
+}
+
+body:has(.hugo-yule) .topbar__button:hover {
+  color: #1a120c;
+  background: #f4f8ff;
+}
+
+/* ── the month, on a nailed-up sign ────────────────────────────── */
+body:has(.hugo-yule) .calendar__title {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto 26px;
+  padding: 10px 26px 8px;
+  font-weight: 700;
+  font-size: clamp(1.15rem, 5vw, 1.9rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2a1a10;
+  background: #f4f8ff;
+  box-shadow:
+    0 0 0 4px #1a120c,
+    0 7px 0 rgba(0, 0, 0, 0.45);
+  text-shadow: none;
+}
+
+/* two nails, and a drift of snow on the sign */
+body:has(.hugo-yule) .calendar__title::before {
+  content: '';
+  position: absolute;
+  inset: -4px -4px auto -4px;
+  height: 7px;
+  background: #ffffff;
+  box-shadow: 0 3px 0 #d4e4f8;
+}
+
+/* ── the trail ─────────────────────────────────────────────────── */
+body:has(.hugo-yule) .trail {
+  padding: 8px 0 18px;
+}
+
+body:has(.hugo-yule) .trail__path path {
+  stroke: #f4f8ff;
+  stroke-width: 3;
+  stroke-dasharray: 3 9;
+  opacity: 0.85;
+  filter: drop-shadow(0 2px 0 rgba(10, 6, 4, 0.55));
+}
+
+/* ── the days, as little crates nailed to the board ────────────── */
+body:has(.hugo-yule) .day {
+  border: none;
+  background-color: #f4f8ff;
+  box-shadow:
+    0 0 0 4px #1a120c,
+    0 6px 0 rgba(0, 0, 0, 0.45);
+  font-family: 'Pixelify Sans', monospace;
+}
+
+/* snow sitting on the lid of every box */
+body:has(.hugo-yule) .day::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  right: -5px;
+  top: -11px;
+  height: 15px;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='15' viewBox='0 0 36 15' shape-rendering='crispEdges'><g fill='rgb(255,255,255)'><rect x='0' y='3' width='36' height='9'/><rect x='4' y='0' width='11' height='3'/><rect x='22' y='1' width='9' height='2'/><rect x='7' y='12' width='6' height='3'/><rect x='25' y='12' width='5' height='3'/></g><g fill='rgb(206,224,247)'><rect x='0' y='10' width='36' height='2'/></g></svg>");
+  background-size: 36px 15px;
+  background-repeat: repeat-x;
+  z-index: 2;
+}
+
+body:has(.hugo-yule) .day__number {
+  font-weight: 700;
+  color: #22160e;
+}
+
+body:has(.hugo-yule) .day--art .day__number {
+  color: #ffffff;
+  text-shadow: 2px 2px 0 #000000;
+}
+
+/* not open yet: boarded over and frosted */
+body:has(.hugo-yule) .day--locked {
+  /* boarded over and frosted, so a shut day reads as shut */
+  background-color: rgb(32, 40, 56);
+  background-image:
+    repeating-linear-gradient(135deg,
+      rgba(180, 212, 255, 0.12) 0 5px,
+      rgba(0, 0, 0, 0) 5px 12px),
+    repeating-linear-gradient(180deg,
+      rgba(255, 255, 255, 0.07) 0 6px,
+      rgba(0, 0, 0, 0.12) 6px 12px);
+  box-shadow:
+    0 0 0 4px rgb(16, 22, 34),
+    0 0 0 7px rgba(200, 224, 255, 0.35),
+    0 7px 0 rgba(0, 0, 0, 0.45);
+}
+
+body:has(.hugo-yule) .day--locked .day__number {
+  color: rgba(214, 232, 255, 0.72);
+}
+
+body:has(.hugo-yule) .day--locked::before {
+  opacity: 0.8;
+}
+
+/* open, and worth pressing */
+body:has(.hugo-yule) .day--open:hover,
+body:has(.hugo-yule) .day--open:focus-visible {
+  background-color: #ffffff;
+  box-shadow:
+    0 0 0 4px #1a120c,
+    0 0 0 8px rgba(255, 213, 106, 0.55),
+    0 8px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* Christmas Day, at the end of the trail */
+body:has(.hugo-yule) .day--final {
+  border: none;
+  box-shadow:
+    0 0 0 4px #f5b700,
+    0 0 0 8px #1a120c,
+    0 8px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* the treasure box wears a bigger hat, clear of its gold frame */
+body:has(.hugo-yule) .day--final::before {
+  left: -10px;
+  right: -10px;
+  top: -18px;
+  height: 18px;
+  background-size: 42px 18px;
+}
+
+body:has(.hugo-yule) .day--final .day__number {
+  color: #a4161a;
+}
+
+body:has(.hugo-yule) .day--final.day--locked .day__number {
+  color: #ffd56a;
+}
+
+/* ── the countdown sign ────────────────────────────────────────── */
+.hugo-sign {
+  position: relative;
+  width: min(420px, 100%);
+  margin: 10px auto 30px;
+  padding: 18px 20px 16px;
+  text-align: center;
+  font-family: 'Pixelify Sans', monospace;
+  color: #2a1a10;
+  background: #f4f8ff;
+  box-shadow:
+    0 0 0 4px #1a120c,
+    0 8px 0 rgba(0, 0, 0, 0.45);
+}
+
+.hugo-sign__snow {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: -9px;
+  height: 12px;
+  background:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='12' viewBox='0 0 32 12' shape-rendering='crispEdges'><g fill='rgb(255,255,255)'><rect x='0' y='3' width='32' height='6'/><rect x='4' y='0' width='9' height='3'/><rect x='20' y='1' width='8' height='2'/><rect x='7' y='9' width='5' height='3'/><rect x='23' y='9' width='4' height='2'/></g><g fill='rgb(206,224,247)'><rect x='0' y='8' width='32' height='1'/></g></svg>");
+  background-size: 32px 12px;
+  background-repeat: repeat-x;
+}
+
+.hugo-sign__kicker {
+  margin: 0 0 2px;
+  font-size: 0.72rem;
+  letter-spacing: 0.26em;
+  color: #8a6a4a;
+}
+
+.hugo-sign__big {
+  margin: 0;
+  font-size: clamp(2rem, 11vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1;
+  color: #a4161a;
+}
+
+.hugo-sign__unit {
+  font-size: 0.42em;
+  letter-spacing: 0.08em;
+  color: #2a1a10;
+}
+
+.hugo-sign__note {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: #4a3a2a;
+}
+
+.hugo-sign__clock {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.hugo-chip {
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: #f4f8ff;
+  background: #2a1a10;
+  padding: 5px 9px;
+}
+
+.hugo-chip b {
+  font-size: 1.05rem;
+  margin-right: 3px;
+}
+
+/* ── the lights across the board ───────────────────────────────── */
+.hugo-lights {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 80px;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.hugo-lights svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  shape-rendering: crispEdges;
+}
+
+.hugo-lights__wire {
+  fill: none;
+  stroke: rgba(20, 12, 8, 0.7);
+  stroke-width: 3;
+}
+
+.hugo-lights__bulb {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hugo-twinkle 3.4s steps(2, end) infinite;
+  filter: drop-shadow(0 0 6px rgba(255, 220, 160, 0.6));
+}
+
+@keyframes hugo-twinkle {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hugo-lights__bulb { animation: none; }
+}
+
+
+
+/* ── decorations, hung in the lanes between the boxes ──────────── */
+/*
+  These are not scattered. Every row of days gets three: a matching
+  pair in the two outer lanes and one in the middle, so they line up
+  down the page and mirror left to right. The lanes are the gaps
+  between the columns, so nothing is ever hidden behind a box, and the
+  empty row either side of Christmas Day takes the big pieces.
+*/
+body:has(.hugo-yule) .trail::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+  background-repeat: no-repeat;
+  background-image:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='70' viewBox='0 0 34 70' shape-rendering='crispEdges'><rect x='16' y='0' width='3' height='30' fill='rgb(78,50,28)'/><rect x='11' y='30' width='12' height='7' fill='rgb(245,183,0)'/><rect x='11' y='30' width='12' height='3' fill='rgb(255,226,140)'/><rect x='5' y='37' width='24' height='6' fill='rgb(214,54,48)'/><rect x='2' y='43' width='30' height='16' fill='rgb(214,54,48)'/><rect x='5' y='59' width='24' height='6' fill='rgb(214,54,48)'/><rect x='11' y='65' width='12' height='4' fill='rgb(214,54,48)'/><rect x='5' y='43' width='6' height='10' fill='rgb(240,120,118)'/><rect x='2' y='55' width='30' height='6' fill='rgb(150,26,26)'/><rect x='8' y='46' width='5' height='5' fill='rgb(255,255,255)'/><rect x='2' y='49' width='30' height='3' fill='rgb(255,226,140)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='70' viewBox='0 0 34 70' shape-rendering='crispEdges'><rect x='16' y='0' width='3' height='30' fill='rgb(78,50,28)'/><rect x='11' y='30' width='12' height='7' fill='rgb(245,183,0)'/><rect x='11' y='30' width='12' height='3' fill='rgb(255,226,140)'/><rect x='5' y='37' width='24' height='6' fill='rgb(214,54,48)'/><rect x='2' y='43' width='30' height='16' fill='rgb(214,54,48)'/><rect x='5' y='59' width='24' height='6' fill='rgb(214,54,48)'/><rect x='11' y='65' width='12' height='4' fill='rgb(214,54,48)'/><rect x='5' y='43' width='6' height='10' fill='rgb(240,120,118)'/><rect x='2' y='55' width='30' height='6' fill='rgb(150,26,26)'/><rect x='8' y='46' width='5' height='5' fill='rgb(255,255,255)'/><rect x='2' y='49' width='30' height='3' fill='rgb(255,226,140)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='42' height='42' viewBox='0 0 42 42' shape-rendering='crispEdges'><rect x='16' y='0' width='6' height='42' fill='rgb(245,183,0)'/><rect x='0' y='16' width='42' height='6' fill='rgb(245,183,0)'/><rect x='11' y='11' width='20' height='20' fill='rgb(245,183,0)'/><rect x='8' y='8' width='6' height='6' fill='rgb(190,134,0)'/><rect x='28' y='8' width='6' height='6' fill='rgb(190,134,0)'/><rect x='8' y='28' width='6' height='6' fill='rgb(190,134,0)'/><rect x='28' y='28' width='6' height='6' fill='rgb(190,134,0)'/><rect x='15' y='15' width='7' height='7' fill='rgb(255,243,190)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='54' height='30' viewBox='0 0 54 30' shape-rendering='crispEdges'><rect x='3' y='15' width='15' height='6' fill='rgb(47,138,78)'/><rect x='6' y='9' width='12' height='6' fill='rgb(47,138,78)'/><rect x='12' y='21' width='12' height='6' fill='rgb(47,138,78)'/><rect x='18' y='12' width='9' height='12' fill='rgb(28,92,54)'/><rect x='36' y='15' width='15' height='6' fill='rgb(47,138,78)'/><rect x='36' y='9' width='12' height='6' fill='rgb(47,138,78)'/><rect x='30' y='21' width='12' height='6' fill='rgb(28,92,54)'/><rect x='27' y='12' width='9' height='12' fill='rgb(47,138,78)'/><rect x='24' y='12' width='6' height='6' fill='rgb(214,54,48)'/><rect x='30' y='6' width='6' height='6' fill='rgb(214,54,48)'/><rect x='24' y='21' width='6' height='6' fill='rgb(214,54,48)'/><rect x='25' y='13' width='2' height='2' fill='rgb(255,150,150)'/><rect x='3' y='15' width='6' height='3' fill='rgb(96,186,120)'/><rect x='36' y='9' width='6' height='3' fill='rgb(96,186,120)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='54' height='30' viewBox='0 0 54 30' shape-rendering='crispEdges'><rect x='3' y='15' width='15' height='6' fill='rgb(47,138,78)'/><rect x='6' y='9' width='12' height='6' fill='rgb(47,138,78)'/><rect x='12' y='21' width='12' height='6' fill='rgb(47,138,78)'/><rect x='18' y='12' width='9' height='12' fill='rgb(28,92,54)'/><rect x='36' y='15' width='15' height='6' fill='rgb(47,138,78)'/><rect x='36' y='9' width='12' height='6' fill='rgb(47,138,78)'/><rect x='30' y='21' width='12' height='6' fill='rgb(28,92,54)'/><rect x='27' y='12' width='9' height='12' fill='rgb(47,138,78)'/><rect x='24' y='12' width='6' height='6' fill='rgb(214,54,48)'/><rect x='30' y='6' width='6' height='6' fill='rgb(214,54,48)'/><rect x='24' y='21' width='6' height='6' fill='rgb(214,54,48)'/><rect x='25' y='13' width='2' height='2' fill='rgb(255,150,150)'/><rect x='3' y='15' width='6' height='3' fill='rgb(96,186,120)'/><rect x='36' y='9' width='6' height='3' fill='rgb(96,186,120)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='42' height='48' viewBox='0 0 42 48' shape-rendering='crispEdges'><rect x='18' y='0' width='6' height='6' fill='rgb(78,50,28)'/><rect x='15' y='6' width='12' height='6' fill='rgb(245,183,0)'/><rect x='12' y='12' width='18' height='15' fill='rgb(245,183,0)'/><rect x='9' y='27' width='24' height='9' fill='rgb(245,183,0)'/><rect x='6' y='36' width='30' height='6' fill='rgb(245,183,0)'/><rect x='6' y='36' width='30' height='3' fill='rgb(255,226,140)'/><rect x='18' y='42' width='6' height='6' fill='rgb(190,134,0)'/><rect x='12' y='12' width='4' height='15' fill='rgb(255,226,140)'/><rect x='27' y='15' width='3' height='21' fill='rgb(190,134,0)'/><rect x='9' y='30' width='24' height='3' fill='rgb(190,134,0)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='78' viewBox='0 0 28 78' shape-rendering='crispEdges'><rect x='8' y='0' width='12' height='6' fill='rgb(255,255,255)'/><rect x='20' y='6' width='6' height='12' fill='rgb(255,255,255)'/><rect x='14' y='18' width='12' height='6' fill='rgb(255,255,255)'/><rect x='8' y='24' width='12' height='54' fill='rgb(255,255,255)'/><rect x='10' y='30' width='8' height='4' fill='rgb(214,54,48)'/><rect x='10' y='44' width='8' height='4' fill='rgb(214,54,48)'/><rect x='10' y='58' width='8' height='4' fill='rgb(214,54,48)'/><rect x='10' y='72' width='8' height='4' fill='rgb(214,54,48)'/><rect x='14' y='18' width='8' height='4' fill='rgb(214,54,48)'/><rect x='20' y='6' width='6' height='4' fill='rgb(214,54,48)'/><rect x='8' y='24' width='3' height='54' fill='rgb(206,224,247)'/><rect x='8' y='0' width='12' height='3' fill='rgb(206,224,247)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='78' viewBox='0 0 28 78' shape-rendering='crispEdges'><rect x='8' y='0' width='12' height='6' fill='rgb(255,255,255)'/><rect x='20' y='6' width='6' height='12' fill='rgb(255,255,255)'/><rect x='14' y='18' width='12' height='6' fill='rgb(255,255,255)'/><rect x='8' y='24' width='12' height='54' fill='rgb(255,255,255)'/><rect x='10' y='30' width='8' height='4' fill='rgb(214,54,48)'/><rect x='10' y='44' width='8' height='4' fill='rgb(214,54,48)'/><rect x='10' y='58' width='8' height='4' fill='rgb(214,54,48)'/><rect x='10' y='72' width='8' height='4' fill='rgb(214,54,48)'/><rect x='14' y='18' width='8' height='4' fill='rgb(214,54,48)'/><rect x='20' y='6' width='6' height='4' fill='rgb(214,54,48)'/><rect x='8' y='24' width='3' height='54' fill='rgb(206,224,247)'/><rect x='8' y='0' width='12' height='3' fill='rgb(206,224,247)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36' shape-rendering='crispEdges'><rect x='15' y='0' width='6' height='36' fill='rgb(255,255,255)'/><rect x='0' y='15' width='36' height='6' fill='rgb(255,255,255)'/><rect x='5' y='5' width='6' height='6' fill='rgb(255,255,255)'/><rect x='25' y='5' width='6' height='6' fill='rgb(255,255,255)'/><rect x='5' y='25' width='6' height='6' fill='rgb(255,255,255)'/><rect x='25' y='25' width='6' height='6' fill='rgb(255,255,255)'/><rect x='9' y='9' width='6' height='6' fill='rgb(111,195,255)'/><rect x='21' y='21' width='6' height='6' fill='rgb(111,195,255)'/><rect x='15' y='15' width='6' height='6' fill='rgb(111,195,255)'/><rect x='3' y='9' width='4' height='4' fill='rgb(255,255,255)'/><rect x='29' y='9' width='4' height='4' fill='rgb(255,255,255)'/><rect x='3' y='23' width='4' height='4' fill='rgb(255,255,255)'/><rect x='29' y='23' width='4' height='4' fill='rgb(255,255,255)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36' shape-rendering='crispEdges'><rect x='15' y='0' width='6' height='36' fill='rgb(255,255,255)'/><rect x='0' y='15' width='36' height='6' fill='rgb(255,255,255)'/><rect x='5' y='5' width='6' height='6' fill='rgb(255,255,255)'/><rect x='25' y='5' width='6' height='6' fill='rgb(255,255,255)'/><rect x='5' y='25' width='6' height='6' fill='rgb(255,255,255)'/><rect x='25' y='25' width='6' height='6' fill='rgb(255,255,255)'/><rect x='9' y='9' width='6' height='6' fill='rgb(111,195,255)'/><rect x='21' y='21' width='6' height='6' fill='rgb(111,195,255)'/><rect x='15' y='15' width='6' height='6' fill='rgb(111,195,255)'/><rect x='3' y='9' width='4' height='4' fill='rgb(255,255,255)'/><rect x='29' y='9' width='4' height='4' fill='rgb(255,255,255)'/><rect x='3' y='23' width='4' height='4' fill='rgb(255,255,255)'/><rect x='29' y='23' width='4' height='4' fill='rgb(255,255,255)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36' shape-rendering='crispEdges'><rect x='15' y='0' width='6' height='36' fill='rgb(255,255,255)'/><rect x='0' y='15' width='36' height='6' fill='rgb(255,255,255)'/><rect x='5' y='5' width='6' height='6' fill='rgb(255,255,255)'/><rect x='25' y='5' width='6' height='6' fill='rgb(255,255,255)'/><rect x='5' y='25' width='6' height='6' fill='rgb(255,255,255)'/><rect x='25' y='25' width='6' height='6' fill='rgb(255,255,255)'/><rect x='9' y='9' width='6' height='6' fill='rgb(111,195,255)'/><rect x='21' y='21' width='6' height='6' fill='rgb(111,195,255)'/><rect x='15' y='15' width='6' height='6' fill='rgb(111,195,255)'/><rect x='3' y='9' width='4' height='4' fill='rgb(255,255,255)'/><rect x='29' y='9' width='4' height='4' fill='rgb(255,255,255)'/><rect x='3' y='23' width='4' height='4' fill='rgb(255,255,255)'/><rect x='29' y='23' width='4' height='4' fill='rgb(255,255,255)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='42' height='42' viewBox='0 0 42 42' shape-rendering='crispEdges'><rect x='16' y='0' width='6' height='42' fill='rgb(245,183,0)'/><rect x='0' y='16' width='42' height='6' fill='rgb(245,183,0)'/><rect x='11' y='11' width='20' height='20' fill='rgb(245,183,0)'/><rect x='8' y='8' width='6' height='6' fill='rgb(190,134,0)'/><rect x='28' y='8' width='6' height='6' fill='rgb(190,134,0)'/><rect x='8' y='28' width='6' height='6' fill='rgb(190,134,0)'/><rect x='28' y='28' width='6' height='6' fill='rgb(190,134,0)'/><rect x='15' y='15' width='7' height='7' fill='rgb(255,243,190)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='63' viewBox='0 0 36 63' shape-rendering='crispEdges'><rect x='9' y='0' width='24' height='12' fill='rgb(255,255,255)'/><rect x='9' y='0' width='24' height='4' fill='rgb(206,224,247)'/><rect x='12' y='12' width='18' height='30' fill='rgb(214,54,48)'/><rect x='6' y='42' width='27' height='15' fill='rgb(214,54,48)'/><rect x='3' y='48' width='9' height='9' fill='rgb(214,54,48)'/><rect x='3' y='57' width='30' height='6' fill='rgb(150,26,26)'/><rect x='12' y='12' width='4' height='30' fill='rgb(240,120,118)'/><rect x='15' y='21' width='12' height='4' fill='rgb(255,255,255)'/><rect x='15' y='30' width='8' height='4' fill='rgb(255,255,255)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='63' viewBox='0 0 36 63' shape-rendering='crispEdges'><rect x='9' y='0' width='24' height='12' fill='rgb(255,255,255)'/><rect x='9' y='0' width='24' height='4' fill='rgb(206,224,247)'/><rect x='12' y='12' width='18' height='30' fill='rgb(214,54,48)'/><rect x='6' y='42' width='27' height='15' fill='rgb(214,54,48)'/><rect x='3' y='48' width='9' height='9' fill='rgb(214,54,48)'/><rect x='3' y='57' width='30' height='6' fill='rgb(150,26,26)'/><rect x='12' y='12' width='4' height='30' fill='rgb(240,120,118)'/><rect x='15' y='21' width='12' height='4' fill='rgb(255,255,255)'/><rect x='15' y='30' width='8' height='4' fill='rgb(255,255,255)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='42' height='48' viewBox='0 0 42 48' shape-rendering='crispEdges'><rect x='18' y='0' width='6' height='6' fill='rgb(78,50,28)'/><rect x='15' y='6' width='12' height='6' fill='rgb(245,183,0)'/><rect x='12' y='12' width='18' height='15' fill='rgb(245,183,0)'/><rect x='9' y='27' width='24' height='9' fill='rgb(245,183,0)'/><rect x='6' y='36' width='30' height='6' fill='rgb(245,183,0)'/><rect x='6' y='36' width='30' height='3' fill='rgb(255,226,140)'/><rect x='18' y='42' width='6' height='6' fill='rgb(190,134,0)'/><rect x='12' y='12' width='4' height='15' fill='rgb(255,226,140)'/><rect x='27' y='15' width='3' height='21' fill='rgb(190,134,0)'/><rect x='9' y='30' width='24' height='3' fill='rgb(190,134,0)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='54' height='30' viewBox='0 0 54 30' shape-rendering='crispEdges'><rect x='3' y='15' width='15' height='6' fill='rgb(47,138,78)'/><rect x='6' y='9' width='12' height='6' fill='rgb(47,138,78)'/><rect x='12' y='21' width='12' height='6' fill='rgb(47,138,78)'/><rect x='18' y='12' width='9' height='12' fill='rgb(28,92,54)'/><rect x='36' y='15' width='15' height='6' fill='rgb(47,138,78)'/><rect x='36' y='9' width='12' height='6' fill='rgb(47,138,78)'/><rect x='30' y='21' width='12' height='6' fill='rgb(28,92,54)'/><rect x='27' y='12' width='9' height='12' fill='rgb(47,138,78)'/><rect x='24' y='12' width='6' height='6' fill='rgb(214,54,48)'/><rect x='30' y='6' width='6' height='6' fill='rgb(214,54,48)'/><rect x='24' y='21' width='6' height='6' fill='rgb(214,54,48)'/><rect x='25' y='13' width='2' height='2' fill='rgb(255,150,150)'/><rect x='3' y='15' width='6' height='3' fill='rgb(96,186,120)'/><rect x='36' y='9' width='6' height='3' fill='rgb(96,186,120)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='54' height='30' viewBox='0 0 54 30' shape-rendering='crispEdges'><rect x='3' y='15' width='15' height='6' fill='rgb(47,138,78)'/><rect x='6' y='9' width='12' height='6' fill='rgb(47,138,78)'/><rect x='12' y='21' width='12' height='6' fill='rgb(47,138,78)'/><rect x='18' y='12' width='9' height='12' fill='rgb(28,92,54)'/><rect x='36' y='15' width='15' height='6' fill='rgb(47,138,78)'/><rect x='36' y='9' width='12' height='6' fill='rgb(47,138,78)'/><rect x='30' y='21' width='12' height='6' fill='rgb(28,92,54)'/><rect x='27' y='12' width='9' height='12' fill='rgb(47,138,78)'/><rect x='24' y='12' width='6' height='6' fill='rgb(214,54,48)'/><rect x='30' y='6' width='6' height='6' fill='rgb(214,54,48)'/><rect x='24' y='21' width='6' height='6' fill='rgb(214,54,48)'/><rect x='25' y='13' width='2' height='2' fill='rgb(255,150,150)'/><rect x='3' y='15' width='6' height='3' fill='rgb(96,186,120)'/><rect x='36' y='9' width='6' height='3' fill='rgb(96,186,120)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='42' height='42' viewBox='0 0 42 42' shape-rendering='crispEdges'><rect x='16' y='0' width='6' height='42' fill='rgb(245,183,0)'/><rect x='0' y='16' width='42' height='6' fill='rgb(245,183,0)'/><rect x='11' y='11' width='20' height='20' fill='rgb(245,183,0)'/><rect x='8' y='8' width='6' height='6' fill='rgb(190,134,0)'/><rect x='28' y='8' width='6' height='6' fill='rgb(190,134,0)'/><rect x='8' y='28' width='6' height='6' fill='rgb(190,134,0)'/><rect x='28' y='28' width='6' height='6' fill='rgb(190,134,0)'/><rect x='15' y='15' width='7' height='7' fill='rgb(255,243,190)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='84' viewBox='0 0 64 84' shape-rendering='crispEdges'><rect x='28' y='0' width='8' height='10' fill='rgb(245,183,0)'/><rect x='24' y='4' width='16' height='4' fill='rgb(245,183,0)'/><rect x='26' y='10' width='12' height='10' fill='rgb(47,138,78)'/><rect x='20' y='20' width='24' height='10' fill='rgb(47,138,78)'/><rect x='14' y='30' width='36' height='10' fill='rgb(47,138,78)'/><rect x='8' y='40' width='48' height='12' fill='rgb(47,138,78)'/><rect x='2' y='52' width='60' height='14' fill='rgb(47,138,78)'/><rect x='26' y='14' width='12' height='3' fill='rgb(28,92,54)'/><rect x='20' y='26' width='24' height='3' fill='rgb(28,92,54)'/><rect x='14' y='36' width='36' height='3' fill='rgb(28,92,54)'/><rect x='8' y='48' width='48' height='3' fill='rgb(28,92,54)'/><rect x='26' y='66' width='12' height='12' fill='rgb(122,80,48)'/><rect x='2' y='78' width='60' height='6' fill='rgb(250,252,255)'/><rect x='22' y='24' width='6' height='6' fill='rgb(214,54,48)'/><rect x='38' y='34' width='6' height='6' fill='rgb(245,183,0)'/><rect x='16' y='46' width='6' height='6' fill='rgb(111,195,255)'/><rect x='44' y='46' width='6' height='6' fill='rgb(214,54,48)'/><rect x='10' y='58' width='6' height='6' fill='rgb(245,183,0)'/><rect x='32' y='56' width='6' height='6' fill='rgb(255,145,170)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='72' viewBox='0 0 56 72' shape-rendering='crispEdges'><rect x='14' y='0' width='28' height='6' fill='rgb(26,18,12)'/><rect x='8' y='6' width='40' height='5' fill='rgb(26,18,12)'/><rect x='16' y='11' width='24' height='4' fill='rgb(214,54,48)'/><rect x='14' y='15' width='28' height='22' fill='rgb(255,255,255)'/><rect x='14' y='15' width='28' height='4' fill='rgb(206,224,247)'/><rect x='20' y='22' width='5' height='5' fill='rgb(26,18,12)'/><rect x='31' y='22' width='5' height='5' fill='rgb(26,18,12)'/><rect x='26' y='27' width='10' height='5' fill='rgb(240,140,40)'/><rect x='36' y='28' width='8' height='3' fill='rgb(240,140,40)'/><rect x='20' y='32' width='4' height='3' fill='rgb(26,18,12)'/><rect x='26' y='33' width='4' height='3' fill='rgb(26,18,12)'/><rect x='32' y='32' width='4' height='3' fill='rgb(26,18,12)'/><rect x='10' y='37' width='36' height='8' fill='rgb(214,54,48)'/><rect x='6' y='45' width='44' height='27' fill='rgb(255,255,255)'/><rect x='6' y='45' width='44' height='4' fill='rgb(206,224,247)'/><rect x='22' y='52' width='5' height='5' fill='rgb(26,18,12)'/><rect x='28' y='62' width='5' height='5' fill='rgb(26,18,12)'/><rect x='0' y='50' width='8' height='4' fill='rgb(122,80,48)'/><rect x='48' y='50' width='8' height='4' fill='rgb(122,80,48)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='42' viewBox='0 0 48 42' shape-rendering='crispEdges'><rect x='3' y='12' width='42' height='30' fill='rgb(47,138,78)'/><rect x='3' y='12' width='42' height='5' fill='rgb(28,92,54)'/><rect x='19' y='12' width='8' height='30' fill='rgb(214,54,48)'/><rect x='3' y='24' width='42' height='5' fill='rgb(214,54,48)'/><rect x='11' y='0' width='11' height='12' fill='rgb(214,54,48)'/><rect x='24' y='0' width='11' height='12' fill='rgb(214,54,48)'/><rect x='19' y='3' width='8' height='9' fill='rgb(240,120,118)'/><rect x='3' y='12' width='42' height='3' fill='rgb(96,186,120)'/><rect x='3' y='38' width='42' height='4' fill='rgb(28,92,54)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='42' viewBox='0 0 48 42' shape-rendering='crispEdges'><rect x='3' y='12' width='42' height='30' fill='rgb(47,138,78)'/><rect x='3' y='12' width='42' height='5' fill='rgb(28,92,54)'/><rect x='19' y='12' width='8' height='30' fill='rgb(214,54,48)'/><rect x='3' y='24' width='42' height='5' fill='rgb(214,54,48)'/><rect x='11' y='0' width='11' height='12' fill='rgb(214,54,48)'/><rect x='24' y='0' width='11' height='12' fill='rgb(214,54,48)'/><rect x='19' y='3' width='8' height='9' fill='rgb(240,120,118)'/><rect x='3' y='12' width='42' height='3' fill='rgb(96,186,120)'/><rect x='3' y='38' width='42' height='4' fill='rgb(28,92,54)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='70' viewBox='0 0 60 70' shape-rendering='crispEdges'><rect x='18' y='0' width='24' height='8' fill='rgb(47,138,78)'/><rect x='18' y='52' width='24' height='8' fill='rgb(47,138,78)'/><rect x='0' y='18' width='8' height='24' fill='rgb(47,138,78)'/><rect x='52' y='18' width='8' height='24' fill='rgb(47,138,78)'/><rect x='8' y='8' width='12' height='12' fill='rgb(47,138,78)'/><rect x='40' y='8' width='12' height='12' fill='rgb(47,138,78)'/><rect x='8' y='40' width='12' height='12' fill='rgb(47,138,78)'/><rect x='40' y='40' width='12' height='12' fill='rgb(47,138,78)'/><rect x='18' y='6' width='24' height='4' fill='rgb(28,92,54)'/><rect x='6' y='18' width='4' height='24' fill='rgb(28,92,54)'/><rect x='50' y='18' width='4' height='24' fill='rgb(28,92,54)'/><rect x='18' y='50' width='24' height='4' fill='rgb(28,92,54)'/><rect x='14' y='12' width='6' height='6' fill='rgb(214,54,48)'/><rect x='44' y='20' width='6' height='6' fill='rgb(214,54,48)'/><rect x='20' y='46' width='6' height='6' fill='rgb(214,54,48)'/><rect x='10' y='34' width='6' height='6' fill='rgb(214,54,48)'/><rect x='22' y='56' width='16' height='6' fill='rgb(214,54,48)'/><rect x='18' y='62' width='8' height='8' fill='rgb(214,54,48)'/><rect x='34' y='62' width='8' height='8' fill='rgb(214,54,48)'/></svg>");
+  background-position: 25.35% 6.57%, 74.65% 6.57%, 50.0% 6.57%, 25.35% 19.7%, 74.65% 19.7%, 50.0% 19.7%, 25.35% 32.83%, 74.65% 32.83%, 50.0% 32.83%, 25.35% 45.96%, 74.65% 45.96%, 50.0% 45.96%, 25.35% 59.09%, 74.65% 59.09%, 50.0% 59.09%, 25.35% 72.22%, 74.65% 72.22%, 50.0% 72.22%, 9.0% 84.34%, 91.0% 85.86%, 27.0% 88.89%, 73.0% 88.89%, 50.0% 98.99%;
+  background-size: 34px 70px, 34px 70px, 42px 42px, 54px 30px, 54px 30px, 42px 48px, 28px 78px, 28px 78px, 36px 36px, 36px 36px, 36px 36px, 42px 42px, 36px 63px, 36px 63px, 42px 48px, 54px 30px, 54px 30px, 42px 42px, 64px 84px, 56px 72px, 48px 42px, 48px 42px, 60px 70px;
+}
+
+@media (max-width: 640px) {
+  /* the lanes are narrower on a phone, so everything shrinks with them */
+  body:has(.hugo-yule) .trail::before {
+    opacity: 0.9;
+    background-size: 21px 43px, 21px 43px, 26px 26px, 33px 18px, 33px 18px, 26px 29px, 17px 48px, 17px 48px, 22px 22px, 22px 22px, 22px 22px, 26px 26px, 22px 39px, 22px 39px, 26px 29px, 33px 18px, 33px 18px, 26px 26px, 39px 52px, 34px 44px, 29px 26px, 29px 26px, 37px 43px;
+  }
+}
+
+/* ── the inventory plank ───────────────────────────────────────── */
+/*
+  Gabriel's egg and my sword are separate extras that land side by side
+  in .extras--top. Styling them from out here sets them both on one
+  wooden plank without touching either of their own files, and they
+  keep working exactly as they did.
+*/
+body:has(.hugo-yule) .extras--top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 0;
+}
+
+body:has(.hugo-yule) .hugo-yule-wrap {
+  width: 100%;
+  order: 1;
+}
+
+body:has(.hugo-yule) .extras--top:has(.gegg, .hsword)::before {
+  content: 'INVENTORY';
+  order: -2;
+  width: 100%;
+  margin: 2px 0 5px;
+  text-align: center;
+  font-family: 'Pixelify Sans', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.3em;
+  color: rgba(255, 236, 214, 0.8);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+body:has(.hugo-yule) .gegg,
+body:has(.hugo-yule) .hsword {
+  order: -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0 14px;
+  padding: 8px 16px;
+  min-height: 54px;
+  background:
+    repeating-linear-gradient(180deg,
+      rgba(255, 236, 214, 0.08) 0 4px,
+      rgba(0, 0, 0, 0.12) 4px 8px),
+    linear-gradient(180deg, rgb(128, 86, 52) 0%, rgb(102, 66, 39) 100%);
+  border-top: 4px solid rgb(40, 24, 14);
+  border-bottom: 4px solid rgb(40, 24, 14);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 236, 214, 0.12),
+    0 6px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* the ends of the plank get a cap, however many slots are on it */
+body:has(.hugo-yule) .gegg { border-left: 4px solid rgb(40, 24, 14); }
+body:has(.hugo-yule) .hsword {
+  border-right: 4px solid rgb(40, 24, 14);
+  box-shadow:
+    inset 4px 0 0 rgba(40, 24, 14, 0.75),
+    inset 0 3px 0 rgba(255, 236, 214, 0.12),
+    0 6px 0 rgba(0, 0, 0, 0.4);
+}
+body:has(.hugo-yule) .extras--top:not(:has(.hsword)) .gegg {
+  border-right: 4px solid rgb(40, 24, 14);
+}
+body:has(.hugo-yule) .extras--top:not(:has(.gegg)) .hsword {
+  border-left: 4px solid rgb(40, 24, 14);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 236, 214, 0.12),
+    0 6px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* the things themselves sit straight on the wood, with no card behind */
+body:has(.hugo-yule) .gegg__button,
+body:has(.hugo-yule) .hsword__button {
+  background: none;
+  border: none;
+  padding: 4px 10px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.45));
+}
+
+body:has(.hugo-yule) .gegg__button:hover,
+body:has(.hugo-yule) .hsword__button:hover {
+  background: none;
+  filter: drop-shadow(0 0 7px rgba(255, 213, 106, 0.9)) drop-shadow(0 3px 0 rgba(0, 0, 0, 0.45));
+}
+
+body:has(.hugo-yule) .gegg__egg--small,
+body:has(.hugo-yule) .hsword__blade--small {
+  width: 32px;
+}
