@@ -1,0 +1,136 @@
+.day12 {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+  cursor: pointer;
+  user-select: none;
+}
+
+.day12__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: day12-photo-in 1.2s ease-out both;
+}
+
+/* when the title slams down, the photo gets hit by it */
+.day12--landed .day12__photo {
+  animation: day12-shake 0.6s ease-out, day12-throb 0.9s ease-in-out 0.6s infinite alternate;
+}
+
+.day12__label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 28%;
+  margin: 0;
+  transform: translateY(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.35em;
+  font-family: 'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', cursive;
+  font-size: clamp(56px, 17vw, 220px);
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  pointer-events: none;
+}
+
+.day12__word {
+  display: inline-flex;
+}
+
+.day12__letter {
+  display: inline-block;
+  color: var(--colour);
+  -webkit-text-stroke: 0.04em #000;
+  text-shadow:
+    0.05em 0.05em 0 #000,
+    0.1em 0.1em 0 #fff,
+    0.14em 0.14em 0 #000;
+  animation: day12-fly 0.9s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+/* each letter wobbles out of step with its neighbours */
+.day12--landed .day12__letter {
+  animation: day12-party 0.45s ease-in-out calc(var(--i) * -0.09s) infinite alternate;
+}
+
+.day12--landed .day12__word {
+  animation: day12-slam 0.5s cubic-bezier(0.3, 2, 0.5, 1) both;
+}
+
+@keyframes day12-photo-in {
+  from { transform: scale(1.4) rotate(-6deg); filter: brightness(3); }
+  to   { transform: none; filter: none; }
+}
+
+@keyframes day12-fly {
+  0% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--spin)) scale(var(--scale));
+  }
+  20% { opacity: 1; }
+  100% {
+    opacity: 1;
+    transform: rotate(var(--tilt));
+  }
+}
+
+@keyframes day12-slam {
+  0%   { transform: scale(2.2) rotate(-8deg); }
+  100% { transform: none; }
+}
+
+@keyframes day12-party {
+  from {
+    transform: translateY(-0.06em) rotate(var(--tilt)) scale(1);
+    filter: hue-rotate(0deg);
+  }
+  to {
+    transform: translateY(0.06em) rotate(calc(var(--tilt) * -1)) scale(1.12, 0.92);
+    filter: hue-rotate(360deg);
+  }
+}
+
+@keyframes day12-shake {
+  0%, 100% { transform: none; }
+  15% { transform: translate(-3%, 2%) rotate(-3deg) scale(1.08); }
+  30% { transform: translate(3%, -2%) rotate(3deg) scale(1.06); }
+  45% { transform: translate(-2%, -1%) rotate(-2deg) scale(1.04); }
+  60% { transform: translate(2%, 1%) rotate(1deg) scale(1.02); }
+}
+
+@keyframes day12-throb {
+  from { transform: scale(1); filter: saturate(1); }
+  to   { transform: scale(1.04); filter: saturate(1.8); }
+}
+
+.day12__burst span {
+  position: absolute;
+  left: 50%;
+  top: 28%;
+  width: 18px;
+  height: 10px;
+  border-radius: 3px;
+  animation: day12-confetti 1.6s cubic-bezier(0.1, 0.8, 0.3, 1) both;
+}
+
+@keyframes day12-confetti {
+  from { transform: rotate(var(--a)) translateX(0) rotate(0); opacity: 1; }
+  to   { transform: rotate(var(--a)) translateX(var(--d)) rotate(720deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day12__letter,
+  .day12--landed .day12__letter,
+  .day12--landed .day12__word,
+  .day12__photo,
+  .day12--landed .day12__photo {
+    animation: none;
+  }
+}
