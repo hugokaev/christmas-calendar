@@ -106,6 +106,12 @@ export default function Day12() {
       </h1>
 
       {landed && (
+        <p className="day12__sub" key={`s${run}`}>
+          finish any unfinished previous days
+        </p>
+      )}
+
+      {landed && (
         <div className="day12__burst" aria-hidden="true">
           {Array.from({ length: 40 }, (_, i) => (
             <span

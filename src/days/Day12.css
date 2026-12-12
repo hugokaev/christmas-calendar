@@ -125,12 +125,48 @@
   to   { transform: rotate(var(--a)) translateX(var(--d)) rotate(720deg); opacity: 0; }
 }
 
+/* the follow-up, after the cheer has had its moment */
+.day12__sub {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  width: min(92vw, 900px);
+  margin: 0;
+  padding: 0.35em 0.8em;
+  box-sizing: border-box;
+  border: 4px solid #000;
+  border-radius: 18px 6px 22px 8px;
+  background: #ffcc00;
+  color: #000;
+  font-family: 'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', cursive;
+  font-size: clamp(20px, 4.2vw, 46px);
+  font-weight: 900;
+  text-align: center;
+  box-shadow: 8px 8px 0 #000;
+  transform: translate(-50%, 0) rotate(-3deg);
+  pointer-events: none;
+  animation:
+    day12-sub-in 0.7s cubic-bezier(0.3, 1.8, 0.5, 1) 2.2s both,
+    day12-sub-wiggle 1.1s ease-in-out 2.9s infinite alternate;
+}
+
+@keyframes day12-sub-in {
+  from { transform: translate(-50%, 140%) rotate(-25deg) scale(0.3); opacity: 0; }
+  to   { transform: translate(-50%, 0) rotate(-3deg); opacity: 1; }
+}
+
+@keyframes day12-sub-wiggle {
+  from { transform: translate(-50%, 0) rotate(-3deg); }
+  to   { transform: translate(-50%, -6px) rotate(2deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .day12__letter,
   .day12--landed .day12__letter,
   .day12--landed .day12__word,
   .day12__photo,
-  .day12--landed .day12__photo {
+  .day12--landed .day12__photo,
+  .day12__sub {
     animation: none;
   }
 }
