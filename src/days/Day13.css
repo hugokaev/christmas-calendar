@@ -1,0 +1,968 @@
+/* Day 13 — ORB RNG. Chunky, stroked, glowing type in the style of the
+   Roblox RNG games: everything heavy, everything outlined. */
+
+.day13 {
+  --ink: #0a0b1e;
+  --font: 'Arial Black', 'Arial Bold', 'Helvetica Neue', Arial, sans-serif;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+  background: #050816;
+  color: #f2f6ff;
+  font-family: var(--font);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.day13__stage {
+  position: absolute;
+  inset: 0;
+}
+
+.day13__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* every bit of chunky text shares this outline */
+.day13__logo,
+.day13__counter,
+.day13__luck,
+.day13__reveal-name,
+.day13__reveal-odds,
+.day13__btn,
+.day13__slot-tier,
+.day13__panel-title,
+.day13__rolls b {
+  -webkit-text-stroke: 0;
+  paint-order: stroke fill;
+  text-shadow:
+    0 3px 0 var(--ink),
+    2px 0 0 var(--ink),
+    -2px 0 0 var(--ink),
+    0 -2px 0 var(--ink),
+    2px 2px 0 var(--ink),
+    -2px 2px 0 var(--ink),
+    2px -2px 0 var(--ink),
+    -2px -2px 0 var(--ink);
+}
+
+/* ── the corners ──────────────────────────────────────────────────── */
+
+.day13__title {
+  position: absolute;
+  top: 14px;
+  left: 50px;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.day13__logo {
+  font-size: clamp(1.4rem, 3.4vw, 2.2rem);
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #ffffff 0%, #9fe6ff 55%, #5f8dff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 0 14px rgba(95, 216, 255, 0.45));
+  text-shadow: none;
+  -webkit-text-stroke: 1.5px var(--ink);
+}
+
+.day13__sub {
+  font-family: system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: rgba(220, 232, 255, 0.75);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  margin-top: 2px;
+}
+
+.day13__corner {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 3;
+}
+
+.day13__rolls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1;
+  margin-right: 4px;
+}
+
+.day13__rolls span {
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  color: rgba(220, 232, 255, 0.7);
+}
+
+.day13__rolls b {
+  font-size: 1.25rem;
+  color: #ffffff;
+}
+
+.day13__rolls em {
+  margin-top: 3px;
+  font-style: normal;
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  color: #c27bff;
+  text-shadow: 0 1px 0 var(--ink), 0 0 8px rgba(194, 123, 255, 0.6);
+}
+
+.day13__rolls em.is-now {
+  color: #ffd23f;
+  animation: day13-breathe 0.8s ease-in-out infinite;
+}
+
+/* ── buttons, Roblox style ────────────────────────────────────────── */
+
+.day13__btn {
+  --top: #6ad16a;
+  --bot: #2f9a3f;
+  --edge: #135a20;
+  font-family: var(--font);
+  font-size: 1rem;
+  color: #ffffff;
+  padding: 10px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--top) 0%, var(--top) 48%, var(--bot) 52%, var(--bot) 100%);
+  box-shadow:
+    inset 0 -4px 0 var(--edge),
+    inset 0 3px 0 rgba(255, 255, 255, 0.35),
+    0 5px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 80ms, box-shadow 80ms, filter 120ms;
+}
+
+.day13__btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.day13__btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 -2px 0 var(--edge),
+    inset 0 3px 0 rgba(255, 255, 255, 0.35),
+    0 1px 0 var(--ink);
+}
+
+.day13__btn:disabled {
+  filter: grayscale(0.85) brightness(0.7);
+  cursor: default;
+}
+
+.day13__btn--small {
+  --top: #5f8dff;
+  --bot: #3a5fd8;
+  --edge: #1f3590;
+  font-size: 0.8rem;
+  padding: 7px 12px;
+  border-radius: 11px;
+}
+
+.day13__btn--roll {
+  font-size: clamp(1.2rem, 3vw, 1.6rem);
+  padding: 14px 34px;
+  border-radius: 18px;
+  min-width: 190px;
+}
+
+.day13__btn--roll:not(:disabled) {
+  animation: day13-breathe 1.6s ease-in-out infinite;
+}
+
+.day13__btn--auto {
+  --top: #8a93a3;
+  --bot: #646c7c;
+  --edge: #3c4250;
+  font-size: 0.9rem;
+}
+
+.day13__btn--auto.is-on {
+  --top: #ffd23f;
+  --bot: #ff9d00;
+  --edge: #a05a00;
+}
+
+.day13__btn--lock {
+  --top: #ff6b8a;
+  --bot: #d83a5c;
+  --edge: #7a1530;
+  font-size: 0.9rem;
+}
+
+@keyframes day13-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+
+/* ── the luck roll ────────────────────────────────────────────────── */
+
+.day13__luck {
+  position: absolute;
+  top: 17%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  z-index: 4;
+  pointer-events: none;
+  animation: day13-luck-pop 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.day13__luck-x {
+  font-size: calc(2.4rem * var(--s));
+  color: hsl(var(--h) 100% 62%);
+  filter: drop-shadow(0 0 calc(10px * var(--s)) hsl(var(--h) 100% 60% / 0.8));
+}
+
+.day13__luck-word {
+  font-size: 1.2rem;
+  color: #ffffff;
+  letter-spacing: 0.06em;
+}
+
+.day13__luck.is-held {
+  top: 9%;
+  animation: day13-luck-hold 600ms ease-out both;
+}
+
+.day13__luck.is-held .day13__luck-x {
+  font-size: 1.6rem;
+}
+
+.day13__luck.is-held .day13__luck-word {
+  font-size: 0.85rem;
+}
+
+@keyframes day13-luck-pop {
+  0% { transform: translateX(-50%) scale(0.2) rotate(-12deg); opacity: 0; }
+  60% { transform: translateX(-50%) scale(1.25) rotate(4deg); opacity: 1; }
+  100% { transform: translateX(-50%) scale(1) rotate(0); opacity: 1; }
+}
+
+@keyframes day13-luck-hold {
+  from { transform: translateX(-50%) scale(1.4); }
+  to { transform: translateX(-50%) scale(1); }
+}
+
+/* ── the climbing counter ─────────────────────────────────────────── */
+
+.day13__counter {
+  --c: #ffffff;
+  position: absolute;
+  top: 21%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  z-index: 4;
+  pointer-events: none;
+  white-space: nowrap;
+  line-height: 1.05;
+}
+
+.day13__counter.is-on {
+  display: flex;
+}
+
+.day13__counter-label {
+  font-size: clamp(1.4rem, 4.4vw, 2.8rem);
+  color: var(--c);
+  filter: drop-shadow(0 0 16px var(--c));
+  letter-spacing: 0.03em;
+}
+
+.day13__counter-num {
+  font-size: clamp(0.9rem, 2.4vw, 1.5rem);
+  color: #ffffff;
+  margin-top: 2px;
+}
+
+.day13__counter.is-final .day13__counter-label {
+  animation: day13-land 380ms cubic-bezier(0.2, 1.8, 0.4, 1) both;
+}
+
+.day13__counter.is-overflow .day13__counter-num {
+  font-size: clamp(0.7rem, 2vw, 1.2rem);
+  white-space: normal;
+  max-width: 92vw;
+  text-align: center;
+  word-break: break-all;
+  color: #ffeaff;
+}
+
+.day13__counter.is-mystery .day13__counter-label,
+.day13__counter.is-mystery .day13__counter-num {
+  font-size: clamp(2.6rem, 9vw, 5.5rem);
+  background: linear-gradient(90deg, #ff4f4f, #ffd23f, #5fff8a, #4fa8ff, #c27bff, #ff4fd8, #ff4f4f);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  -webkit-text-stroke: 2px #000;
+  animation: day13-rainbow 0.6s linear infinite;
+  filter: drop-shadow(0 0 22px #ffffff);
+}
+
+.day13__counter.is-mystery .day13__counter-num {
+  font-size: clamp(1.2rem, 4vw, 2.2rem);
+}
+
+@keyframes day13-land {
+  0% { transform: scale(1.8); }
+  100% { transform: scale(1); }
+}
+
+@keyframes day13-rainbow {
+  to { background-position: 300% 0; }
+}
+
+/* ── the reveal card ──────────────────────────────────────────────── */
+
+.day13__reveal-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: start center;
+  padding-top: 12vh;
+}
+
+.day13__reveal {
+  --a: #ffffff;
+  --b: #888888;
+  position: relative;
+  width: min(560px, 92vw);
+  text-align: center;
+  padding: 18px 22px 16px;
+  border-radius: 22px;
+  border: 3px solid var(--ink);
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--a) 30%, transparent) 0%, transparent 70%),
+    rgba(8, 10, 30, 0.78);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--a) 70%, transparent),
+    0 0 40px color-mix(in srgb, var(--a) 45%, transparent),
+    0 8px 0 var(--ink);
+  backdrop-filter: blur(4px);
+  animation: day13-reveal 520ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  cursor: pointer;
+}
+
+.day13__reveal-kicker {
+  font-family: system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  color: rgba(220, 232, 255, 0.7);
+}
+
+.day13__reveal-name {
+  font-size: clamp(2.2rem, 8vw, 3.6rem);
+  line-height: 1.05;
+  margin: 4px 0 2px;
+  background: linear-gradient(180deg, #ffffff 0%, var(--a) 40%, var(--b) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  -webkit-text-stroke: 2px var(--ink);
+  filter: drop-shadow(0 4px 0 var(--ink)) drop-shadow(0 0 18px color-mix(in srgb, var(--a) 70%, transparent));
+}
+
+.day13__reveal-odds {
+  font-size: clamp(0.85rem, 2.6vw, 1.15rem);
+  color: #ffffff;
+  word-break: break-all;
+}
+
+.day13__reveal-task {
+  margin: 14px auto 8px;
+  max-width: 30ch;
+  font-size: clamp(1.15rem, 3.6vw, 1.6rem);
+  line-height: 1.2;
+  color: #ffffff;
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+.day13__reveal-flavor {
+  font-family: system-ui, sans-serif;
+  font-weight: 700;
+  font-style: italic;
+  font-size: 0.9rem;
+  color: color-mix(in srgb, var(--a) 75%, #ffffff);
+}
+
+.day13__reveal-luck {
+  margin-top: 6px;
+  font-family: system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  color: rgba(220, 232, 255, 0.6);
+}
+
+@keyframes day13-reveal {
+  0% { transform: scale(0.4) translateY(30px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+/* commons arrive quietly, and a little sad */
+.day13__reveal--lv0 {
+  animation-duration: 300ms;
+}
+
+.day13__reveal--common .day13__reveal-name {
+  filter: drop-shadow(0 4px 0 var(--ink));
+}
+
+/* the bigger the pull, the more the card carries on */
+.day13__reveal--lv3,
+.day13__reveal--lv4 {
+  animation: day13-reveal 700ms cubic-bezier(0.2, 1.5, 0.4, 1) both, day13-glow 1.6s ease-in-out 700ms infinite;
+}
+
+@keyframes day13-glow {
+  0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 70%, transparent), 0 0 40px color-mix(in srgb, var(--a) 45%, transparent), 0 8px 0 var(--ink); }
+  50% { box-shadow: 0 0 0 3px var(--a), 0 0 80px color-mix(in srgb, var(--a) 75%, transparent), 0 8px 0 var(--ink); }
+}
+
+/* GLITCHED: the name will not hold still */
+.day13__reveal--glitched .day13__reveal-name {
+  animation: day13-glitch 0.35s steps(2) infinite;
+}
+
+@keyframes day13-glitch {
+  0% { transform: translate(0, 0); filter: drop-shadow(3px 0 0 #ff2bd6) drop-shadow(-3px 0 0 #00ffa6); }
+  25% { transform: translate(-3px, 1px) skewX(-8deg); }
+  50% { transform: translate(2px, -1px); filter: drop-shadow(-3px 0 0 #ff2bd6) drop-shadow(3px 0 0 #00ffa6); }
+  75% { transform: translate(1px, 2px) skewX(6deg); }
+  100% { transform: translate(0, 0); }
+}
+
+/* CURSED: it shudders */
+.day13__reveal--cursed .day13__reveal-name {
+  animation: day13-shudder 0.12s linear infinite;
+}
+
+@keyframes day13-shudder {
+  0% { transform: translate(0, 0); }
+  33% { transform: translate(-1px, 1px); }
+  66% { transform: translate(1px, -1px); }
+}
+
+/* FESTIVE: candy stripes */
+.day13__reveal--festive .day13__reveal-name {
+  background: repeating-linear-gradient(115deg, #ff3b3b 0 14px, #ffffff 14px 22px, #2fd16a 22px 36px, #ffffff 36px 44px);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: day13-rainbow 2s linear infinite;
+}
+
+/* CELESTIAL and ??? get the whole rainbow */
+.day13__reveal--celestial .day13__reveal-name,
+.day13__reveal--secret .day13__reveal-name {
+  background: linear-gradient(90deg, #ff4f4f, #ffd23f, #5fff8a, #4fa8ff, #c27bff, #ff4fd8, #ff4f4f);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: day13-rainbow 2.4s linear infinite;
+}
+
+.day13__reveal--void {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(166, 77, 255, 0.35) 0%, transparent 70%),
+    rgba(2, 0, 8, 0.9);
+}
+
+.day13__reveal--void .day13__reveal-name {
+  background: linear-gradient(180deg, #e2c4ff 0%, #a64dff 50%, #2a0050 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.day13__reveal--secret {
+  width: min(640px, 94vw);
+  animation: day13-reveal 900ms cubic-bezier(0.2, 1.5, 0.4, 1) both, day13-secret 2.4s linear 900ms infinite;
+}
+
+.day13__reveal--secret .day13__reveal-name {
+  font-size: clamp(3.6rem, 16vw, 6.4rem);
+}
+
+.day13__reveal--secret .day13__reveal-task {
+  font-size: clamp(2rem, 8vw, 3.4rem);
+  color: #fff6c2;
+}
+
+@keyframes day13-secret {
+  0% { box-shadow: 0 0 0 3px #ff4f4f, 0 0 80px #ff4f4f, 0 8px 0 var(--ink); }
+  20% { box-shadow: 0 0 0 3px #ffd23f, 0 0 80px #ffd23f, 0 8px 0 var(--ink); }
+  40% { box-shadow: 0 0 0 3px #5fff8a, 0 0 80px #5fff8a, 0 8px 0 var(--ink); }
+  60% { box-shadow: 0 0 0 3px #4fa8ff, 0 0 80px #4fa8ff, 0 8px 0 var(--ink); }
+  80% { box-shadow: 0 0 0 3px #c27bff, 0 0 80px #c27bff, 0 8px 0 var(--ink); }
+  100% { box-shadow: 0 0 0 3px #ff4f4f, 0 0 80px #ff4f4f, 0 8px 0 var(--ink); }
+}
+
+/* ── the first hint ───────────────────────────────────────────────── */
+
+.day13__hint {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, 88vw);
+  text-align: center;
+  font-family: system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: #e8f0ff;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(8, 10, 30, 0.6);
+  border: 2px solid rgba(159, 230, 255, 0.35);
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* ── the bottom: slots and buttons ────────────────────────────────── */
+
+.day13__bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  z-index: 3;
+  transition: transform 400ms ease, opacity 400ms ease;
+}
+
+.day13__slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: min(760px, 100%);
+}
+
+.day13__slot {
+  --a: #9fb0cc;
+  --b: #5d6684;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 86px;
+  padding: 8px 10px 10px;
+  text-align: center;
+  font-family: var(--font);
+  color: #ffffff;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: rgba(10, 14, 38, 0.72);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--a) 40%, transparent),
+    0 5px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+  backdrop-filter: blur(3px);
+}
+
+.day13__slot:disabled {
+  cursor: default;
+}
+
+.day13__slot.is-selected {
+  transform: translateY(-6px);
+  box-shadow:
+    inset 0 0 0 2px var(--a),
+    0 0 0 3px #ffd23f,
+    0 0 24px rgba(255, 210, 63, 0.5),
+    0 5px 0 var(--ink);
+}
+
+.day13__slot.is-full {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--a) 26%, transparent) 0%, transparent 70%),
+    rgba(10, 14, 38, 0.8);
+}
+
+.day13__slot.is-shiny {
+  animation: day13-shiny 2s ease-in-out infinite;
+}
+
+@keyframes day13-shiny {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.25); }
+}
+
+.day13__slot-n {
+  font-family: system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 0.6rem;
+  letter-spacing: 0.24em;
+  color: rgba(220, 232, 255, 0.65);
+}
+
+.day13__slot-tier {
+  font-size: clamp(0.85rem, 2.4vw, 1.1rem);
+  color: var(--a);
+}
+
+.day13__slot-task {
+  font-family: system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(0.66rem, 1.8vw, 0.8rem);
+  line-height: 1.2;
+  color: #e8f0ff;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.day13__slot-empty {
+  margin-top: 8px;
+  font-size: 0.95rem;
+  color: rgba(220, 232, 255, 0.45);
+  letter-spacing: 0.1em;
+}
+
+.day13__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* during a cutscene the interface gets out of the way */
+.day13--cinema .day13__bottom {
+  transform: translateY(130%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.day13--cinema .day13__title,
+.day13--cinema .day13__corner {
+  opacity: 0;
+  transition: opacity 300ms;
+}
+
+.day13__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  background: #000;
+  z-index: 2;
+  transition: height 500ms cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+}
+
+.day13__bar--top {
+  top: 0;
+}
+
+.day13__bar--bottom {
+  bottom: 0;
+}
+
+.day13--cinema .day13__bar {
+  height: 9vh;
+}
+
+/* speed lines while falling */
+.day13__speed {
+  position: absolute;
+  inset: -20%;
+  opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.0) 0deg 4deg, rgba(255, 255, 255, 0.16) 4deg 4.6deg);
+  -webkit-mask: radial-gradient(circle, transparent 28%, #000 70%);
+  mask: radial-gradient(circle, transparent 28%, #000 70%);
+  animation: day13-speed 0.4s linear infinite;
+  transition: opacity 300ms;
+}
+
+@keyframes day13-speed {
+  from { transform: rotate(0deg) scale(1); }
+  to { transform: rotate(3deg) scale(1.04); }
+}
+
+.day13__edge {
+  --c: #ffffff;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 60px color-mix(in srgb, var(--c) 70%, transparent),
+    inset 0 0 180px color-mix(in srgb, var(--c) 40%, transparent);
+  transition: opacity 250ms;
+  animation: day13-edge 0.9s ease-in-out infinite;
+}
+
+@keyframes day13-edge {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.5); }
+}
+
+.day13__flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  z-index: 8;
+  pointer-events: none;
+  background: #ffffff;
+}
+
+/* ── panels: the index and the final list ─────────────────────────── */
+
+.day13__panel-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(2, 4, 14, 0.55);
+}
+
+.day13__panel {
+  width: min(460px, 100%);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 18px 18px 16px;
+  border-radius: 20px;
+  border: 3px solid var(--ink);
+  background: rgba(10, 14, 38, 0.94);
+  box-shadow: 0 0 0 3px rgba(159, 230, 255, 0.35), 0 8px 0 var(--ink);
+  text-align: center;
+}
+
+.day13__panel-title {
+  font-size: 1.6rem;
+  margin-bottom: 10px;
+  color: #ffffff;
+}
+
+.day13__index {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.day13__index li {
+  display: grid;
+  grid-template-columns: 1fr auto 3ch;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  text-align: left;
+}
+
+.day13__index li.is-found {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--a) 22%, transparent), transparent 80%);
+}
+
+.day13__index-name {
+  font-size: 0.85rem;
+  color: rgba(220, 232, 255, 0.4);
+}
+
+.day13__index li.is-found .day13__index-name {
+  color: var(--a);
+}
+
+.day13__index-odds {
+  font-family: system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.66rem;
+  color: rgba(220, 232, 255, 0.6);
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.day13__index-n {
+  font-size: 0.75rem;
+  color: #ffffff;
+  text-align: right;
+}
+
+.day13__panel-foot {
+  font-family: system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: rgba(220, 232, 255, 0.75);
+  margin: 12px 0;
+}
+
+.day13__done-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.day13__done-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 3px solid var(--ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--a) 28%, transparent), rgba(10, 14, 38, 0.6));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--a) 60%, transparent);
+}
+
+.day13__done-tier {
+  font-size: 0.95rem;
+  color: var(--a);
+}
+
+.day13__done-task {
+  font-size: 1.05rem;
+  color: #ffffff;
+}
+
+.day13__done-odds {
+  font-family: system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.66rem;
+  color: rgba(220, 232, 255, 0.6);
+  word-break: break-all;
+}
+
+/* ── phones ───────────────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+  .day13__title {
+    left: 46px;
+    top: 12px;
+  }
+
+  .day13__sub {
+    display: none;
+  }
+
+  .day13__rolls b {
+    font-size: 1rem;
+  }
+
+  .day13__slots {
+    gap: 6px;
+  }
+
+  .day13__slot {
+    min-height: 74px;
+    padding: 6px 6px 8px;
+  }
+
+  .day13__slot-task {
+    -webkit-line-clamp: 3;
+  }
+
+  .day13__btn--roll {
+    min-width: 0;
+    padding: 12px 22px;
+  }
+
+  .day13__btn--auto,
+  .day13__btn--lock {
+    font-size: 0.75rem;
+    padding: 9px 10px;
+  }
+
+  .day13__reveal-wrap {
+    padding-top: 9vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day13__btn--roll:not(:disabled),
+  .day13__speed,
+  .day13__slot.is-shiny {
+    animation: none;
+  }
+}
+
+/* ── mutations ─────────────────────────────────────────────────── */
+/* the rarity name shows first; the mutation word slams in front of it
+   1.5 s later, pushing it over: "CURSED CELESTIAL" */
+.day13__reveal-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+}
+.day13__reveal .day13__reveal-name.day13__mut-word {
+  max-width: 0;
+  overflow: visible;
+  white-space: nowrap;
+  opacity: 0;
+  transform: scale(3) rotate(-8deg);
+  animation: day13-mut-slam 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 1.5s forwards !important;
+  background: linear-gradient(180deg, #ffffff 0%, var(--a) 40%, var(--b) 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+}
+@keyframes day13-mut-slam {
+  0% { max-width: 0; opacity: 0; transform: scale(3) rotate(-8deg); margin-right: 0; }
+  60% { opacity: 1; }
+  100% { max-width: 12ch; opacity: 1; transform: none; margin-right: 0.3em; }
+}
+.day13__mut {
+  margin: 4px auto 6px;
+  max-width: 32ch;
+  font-weight: 900;
+  font-size: clamp(1rem, 3vw, 1.3rem);
+  color: var(--mut);
+  text-shadow: 0 2px 0 #000, 0 0 14px var(--mut);
+  opacity: 0;
+  animation: day13-mut-fade 0.4s ease 1.8s forwards;
+}
+@keyframes day13-mut-fade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.day13__slot-mut {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--mut);
+  text-shadow: 0 1px 0 #000;
+  line-height: 1.2;
+}
