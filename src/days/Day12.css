@@ -110,7 +110,7 @@
   to   { transform: scale(1.04); filter: saturate(1.8); }
 }
 
-.day12__burst span {
+.day12__burst {
   position: absolute;
   left: 50%;
   top: 28%;
@@ -125,8 +125,119 @@
   to   { transform: rotate(var(--a)) translateX(var(--d)) rotate(720deg); opacity: 0; }
 }
 
+/* spinning sunburst behind the title */
+.day12__rays {
+  position: absolute;
+  left: 50%;
+  top: 28%;
+  width: 260vmax;
+  height: 260vmax;
+  margin: -130vmax 0 0 -130vmax;
+  background: repeating-conic-gradient(
+    rgba(255, 204, 0, 0.22) 0deg 10deg,
+    rgba(255, 45, 85, 0.14) 10deg 20deg,
+    transparent 20deg 30deg
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation:
+    day12-rays-in 0.6s ease-out both,
+    day12-spin 7s linear infinite;
+}
+
+@keyframes day12-rays-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes day12-spin {
+  to { rotate: 360deg; }
+}
+
+/* a flashing rainbow edge round the whole screen */
+.day12__frame {
+  position: absolute;
+  inset: 0;
+  border: 14px solid #ff2d55;
+  pointer-events: none;
+  animation: day12-frame 0.35s steps(1) infinite;
+}
+
+@keyframes day12-frame {
+  0%   { border-color: #ff2d55; }
+  17%  { border-color: #ffcc00; }
+  33%  { border-color: #34c759; }
+  50%  { border-color: #00c7ff; }
+  67%  { border-color: #af52de; }
+  83%  { border-color: #ff9500; }
+}
+
+.day12__party {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.day12__rain {
+  position: absolute;
+  top: -20px;
+  border-radius: 2px;
+  animation: day12-rain linear infinite both;
+}
+
+.day12__rain--round {
+  border-radius: 50%;
+}
+
+@keyframes day12-rain {
+  from { transform: translate(0, -5vh) rotate(0) rotateY(0); }
+  50%  { transform: translate(var(--sway), 50vh) rotate(360deg) rotateY(540deg); }
+  to   { transform: translate(0, 110vh) rotate(720deg) rotateY(1080deg); }
+}
+
+.day12__cannon {
+  position: absolute;
+  bottom: -10px;
+  width: 12px;
+  height: 18px;
+  border-radius: 2px;
+  animation: day12-cannon 2.2s cubic-bezier(0.15, 0.7, 0.4, 1) both;
+}
+
+.day12__cannon--left  { left: 0; }
+.day12__cannon--right { right: 0; }
+
+@keyframes day12-cannon {
+  0%   { transform: translate(0, 0) rotate(0); opacity: 1; }
+  60%  { transform: translate(var(--x), var(--y)) rotate(540deg); opacity: 1; }
+  100% { transform: translate(var(--x), calc(var(--y) + 40vh)) rotate(900deg); opacity: 0; }
+}
+
+.day12__emoji {
+  position: absolute;
+  line-height: 1;
+  filter: drop-shadow(3px 3px 0 #000);
+  animation-name: day12-emoji-pop, day12-emoji-bounce;
+  animation-timing-function: cubic-bezier(0.3, 2, 0.5, 1), ease-in-out;
+  animation-iteration-count: 1, infinite;
+  animation-direction: normal, alternate;
+  animation-fill-mode: both, none;
+}
+
+@keyframes day12-emoji-pop {
+  from { transform: scale(0) rotate(-180deg); }
+  to   { transform: scale(1) rotate(0); }
+}
+
+@keyframes day12-emoji-bounce {
+  from { transform: translateY(0) rotate(-15deg) scale(1); }
+  to   { transform: translateY(-40px) rotate(15deg) scale(1.2); }
+}
+
 /* the follow-up, after the cheer has had its moment */
 .day12__sub {
+  z-index: 3;
   position: absolute;
   left: 50%;
   bottom: 9%;
@@ -166,7 +277,14 @@
   .day12--landed .day12__word,
   .day12__photo,
   .day12--landed .day12__photo,
-  .day12__sub {
+  .day12__sub,
+  .day12__rays,
+  .day12__frame,
+  .day12__emoji {
     animation: none;
+  }
+
+  .day12__party span:not(.day12__emoji) {
+    display: none;
   }
 }

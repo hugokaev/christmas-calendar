@@ -49,6 +49,46 @@ function makeLetters() {
   )
 }
 
+const EMOJI = ['🎉', '🥳', '🎊', '👍', '⭐', '🛌', '😴', '🍾', '✨', '🎈']
+
+// Everything that goes off once the title lands, rolled fresh each run.
+function makeParty() {
+  return {
+    burst: Array.from({ length: 50 }, (_, i) => ({
+      a: `${(i / 50) * 360}deg`,
+      d: `${rand(30, 60)}vmax`,
+      colour: COLOURS[i % COLOURS.length],
+    })),
+    // a never-ending downpour
+    rain: Array.from({ length: 110 }, (_, i) => ({
+      left: `${rand(0, 100)}%`,
+      delay: `${rand(0, 4)}s`,
+      time: `${rand(2.2, 4.5)}s`,
+      sway: `${rand(-12, 12)}vw`,
+      size: `${rand(8, 16)}px`,
+      round: Math.random() < 0.3,
+      colour: COLOURS[i % COLOURS.length],
+    })),
+    // two cannons firing up from the bottom corners
+    cannons: Array.from({ length: 60 }, (_, i) => ({
+      side: i % 2 ? 'right' : 'left',
+      x: `${(i % 2 ? -1 : 1) * rand(20, 70)}vw`,
+      y: `${-rand(55, 100)}vh`,
+      delay: `${rand(0, 0.35)}s`,
+      colour: COLOURS[i % COLOURS.length],
+    })),
+    // emoji bouncing round the screen
+    emoji: Array.from({ length: 14 }, (_, i) => ({
+      char: EMOJI[i % EMOJI.length],
+      left: `${i % 2 ? rand(2, 22) : rand(70, 90)}%`,
+      top: `${rand(5, 80)}%`,
+      delay: `${rand(0.1, 2.5)}s`,
+      time: `${rand(0.9, 1.8)}s`,
+      size: `${rand(34, 80)}px`,
+    })),
+  }
+}
+
 const TOTAL = START + 9 * LETTER_GAP + 0.9 // when the last letter lands
 
 export default function Day12() {
@@ -56,6 +96,7 @@ export default function Day12() {
   const [run, setRun] = useState(0)
   const [landed, setLanded] = useState(false)
   const words = useMemo(makeLetters, [run])
+  const party = useMemo(makeParty, [run])
 
   useEffect(() => {
     setLanded(false)
@@ -79,6 +120,9 @@ export default function Day12() {
       onClick={() => setRun((n) => n + 1)}
     >
       <img className="day12__photo" src={photo} alt="Gabriel giving a thumbs up" key={`p${run}`} />
+
+      {landed && <div className="day12__rays" aria-hidden="true" />}
+      {landed && <div className="day12__frame" aria-hidden="true" />}
 
       <h1 className="day12__label" key={`l${run}`} aria-label="Rest day!!">
         {words.map((letters, w) => (
@@ -112,16 +156,50 @@ export default function Day12() {
       )}
 
       {landed && (
-        <div className="day12__burst" aria-hidden="true">
-          {Array.from({ length: 40 }, (_, i) => (
+        <div className="day12__party" aria-hidden="true" key={`b${run}`}>
+          {party.rain.map((c, i) => (
             <span
-              key={i}
+              className={`day12__rain ${c.round ? 'day12__rain--round' : ''}`}
+              key={`r${i}`}
               style={{
-                '--a': `${(i / 40) * 360}deg`,
-                '--d': `${rand(30, 60)}vmax`,
-                background: COLOURS[i % COLOURS.length],
+                left: c.left,
+                width: c.size,
+                height: c.round ? c.size : `calc(${c.size} * 0.55)`,
+                background: c.colour,
+                animationDuration: c.time,
+                animationDelay: c.delay,
+                '--sway': c.sway,
               }}
             />
+          ))}
+          {party.cannons.map((c, i) => (
+            <span
+              className={`day12__cannon day12__cannon--${c.side}`}
+              key={`c${i}`}
+              style={{ '--x': c.x, '--y': c.y, background: c.colour, animationDelay: c.delay }}
+            />
+          ))}
+          {party.burst.map((c, i) => (
+            <span
+              className="day12__burst"
+              key={`p${i}`}
+              style={{ '--a': c.a, '--d': c.d, background: c.colour }}
+            />
+          ))}
+          {party.emoji.map((e, i) => (
+            <span
+              className="day12__emoji"
+              key={`e${i}`}
+              style={{
+                left: e.left,
+                top: e.top,
+                fontSize: e.size,
+                animationDelay: `${e.delay}, calc(${e.delay} + 0.5s)`,
+                animationDuration: `0.5s, ${e.time}`,
+              }}
+            >
+              {e.char}
+            </span>
           ))}
         </div>
       )}
