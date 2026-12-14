@@ -1,0 +1,322 @@
+/*
+  Day 18. A cosy dark room: striped wallpaper, a wooden floor, and the
+  tree standing where the two meet with presents around its foot.
+*/
+.day18 {
+  /* How far the tree's pot comes down over the floor. */
+  --day18-overlap: 64px;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  color: #f7ead2;
+  background: #4d2d17;
+}
+
+.day18__wall {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 52px 16px 0;
+  /* Warm light around the tree, then stripes of wallpaper. */
+  background:
+    radial-gradient(ellipse 420px 400px at 50% 62%, rgba(255, 200, 100, 0.28), transparent 75%),
+    repeating-linear-gradient(90deg, #4a1f26 0 24px, #532530 24px 48px);
+}
+
+.day18__title {
+  margin: 0 0 8px;
+  max-width: 36rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.day18__intro {
+  margin: 0 0 20px;
+  max-width: 36rem;
+  line-height: 1.5;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* For screen readers only. */
+.day18__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.day18__tree {
+  display: block;
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  /* 64 wide, 86 tall: as large as leaves room for the presents. */
+  width: min(384px, calc(100vw - 64px), max(224px, calc((100vh - 220px) * 64 / 86)));
+  aspect-ratio: 64 / 86;
+  margin-bottom: calc(var(--day18-overlap) * -1);
+  pointer-events: none;
+}
+
+.day18__light {
+  animation: day18-twinkle 2.5s steps(1, end) infinite;
+}
+
+@keyframes day18-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.day18__floor {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 170px;
+  padding: 18px 16px 36px;
+  border-top: 12px solid #2c140f; /* the skirting board */
+  box-shadow: inset 0 4px 0 #1c0c08;
+  background:
+    radial-gradient(ellipse 340px 90px at 50% 56px, rgba(0, 0, 0, 0.35), transparent 75%),
+    repeating-linear-gradient(180deg, #6f4526 0 28px, #4d2d17 28px 32px);
+}
+
+.day18__presents {
+  position: relative;
+  z-index: 2; /* in front of the tree */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.day18__presents--big {
+  --day18-present: 96px;
+}
+
+.day18__presents--mid {
+  --day18-present: 78px;
+}
+
+.day18__presents--small {
+  --day18-present: 60px;
+  gap: 10px;
+}
+
+.day18__present {
+  position: relative;
+  display: block;
+  width: var(--day18-present);
+  height: var(--day18-present);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease-out;
+}
+
+.day18__present svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.day18__present:focus-visible {
+  outline: 3px solid #fff6c8;
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .day18__present:hover {
+    transform: translateY(-4px);
+  }
+
+  .day18__present:hover .day18__lid {
+    animation: day18-rattle 0.4s steps(2, end) infinite;
+  }
+}
+
+.day18__present:active {
+  transform: translateY(2px);
+}
+
+@keyframes day18-rattle {
+  0% {
+    transform: translate(0, -1px);
+  }
+  50% {
+    transform: translate(1px, 0);
+  }
+}
+
+/* The number, on a little paper tag. */
+.day18__tag {
+  position: absolute;
+  right: 0;
+  bottom: -4px;
+  min-width: 20px;
+  padding: 3px 4px;
+  border: 2px solid #22110c;
+  background: #fff3d6;
+  color: #22110c;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.day18__empty {
+  position: relative;
+  z-index: 2;
+  width: fit-content;
+  margin: 70px auto 0;
+  padding: 10px 16px;
+  border: 3px solid #22110c;
+  background: #fff3d6;
+  color: #22110c;
+  text-align: center;
+}
+
+/* ── The card ─────────────────────────────────────────────────────── */
+
+.day18__card {
+  width: min(520px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  border: 4px solid #22110c;
+  background: #fff3d6;
+  color: #22110c;
+  box-shadow:
+    0 0 0 4px #b7322d,
+    0 0 0 8px #22110c,
+    0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: day18-pop 0.25s ease-out;
+}
+
+.day18__card::backdrop {
+  background: rgba(15, 5, 5, 0.7);
+}
+
+@keyframes day18-pop {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.85);
+  }
+}
+
+.day18__cardinner {
+  padding: 24px;
+}
+
+.day18__cardnumber {
+  margin: 0 0 4px;
+  color: #8f2722;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.day18__cardtitle {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.day18__cardtitle:focus {
+  outline: none;
+}
+
+.day18__cardtext {
+  margin: 14px 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.day18__close {
+  display: block;
+  min-height: 44px;
+  margin: 22px auto 0;
+  padding: 8px 24px;
+  border: 3px solid #22110c;
+  border-radius: 0;
+  background: #b7322d;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.day18__close:hover {
+  background: #8f2722;
+}
+
+.day18__close:focus-visible {
+  outline: 3px solid #22110c;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day18__light,
+  .day18__card,
+  .day18__present:hover .day18__lid {
+    animation: none;
+  }
+
+  .day18__present,
+  .day18__present:hover,
+  .day18__present:active {
+    transition: none;
+    transform: none;
+  }
+}
+
+/*
+  Outside the page itself: colours for the site's back arrow, which is
+  black by default, and no scrolling behind an open card. :has() keeps
+  these to day 18 only, even though this CSS stays loaded.
+*/
+body:has(.day18) {
+  background: #4d2d17;
+}
+
+body:has(.day18__card[open]) {
+  overflow: hidden;
+}
+
+body:has(.day18) .backarrow {
+  color: #f7ead2;
+}
+
+body:has(.day18) .backarrow:hover,
+body:has(.day18) .backarrow:focus-visible {
+  background: #2c140f;
+}

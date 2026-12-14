@@ -1,0 +1,12 @@
+<!doctype html><html><body><div id="root"></div>
+<script type="module">
+import React from 'react'
+import { createRoot } from 'react-dom/client'
+import Day10 from '/src/days/Day10.jsx'
+import GabrielEgg from '/src/extras/top/GabrielEgg.jsx'
+import '/src/index.css'
+const egg = new URLSearchParams(location.search).has('egg')
+createRoot(document.getElementById('root')).render(
+  React.createElement(egg ? GabrielEgg : Day10, { isPreview: true }),
+)
+</script></body></html>

@@ -1,0 +1,314 @@
+.day14 {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 30%, #1c2a22 0%, #0e1512 55%, #070a09 100%);
+  color: #eae3d2;
+  font-family: Georgia, 'Times New Roman', serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem 4rem;
+}
+
+/* ── snow ─────────────────────────────────────────── */
+.day14__snow span {
+  position: absolute;
+  top: -10px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.35;
+  animation: day14-fall linear infinite;
+  pointer-events: none;
+}
+@keyframes day14-fall {
+  to {
+    transform: translate(18px, 105vh);
+  }
+}
+
+/* ── frog, barely there ───────────────────────────── */
+.day14__frog {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  width: 84px;
+  height: 240px;
+  background-size: auto 100%;
+  background-position: left top;
+  background-repeat: no-repeat;
+  filter: invert(1);
+  mix-blend-mode: screen;
+  opacity: 0.07;
+  pointer-events: none;
+}
+
+/* ── layout ───────────────────────────────────────── */
+.day14__stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.75rem;
+  text-align: center;
+  transition: background 1.2s;
+}
+
+.day14__head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.day14__round {
+  font-size: 0.8rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: #c9a85a;
+}
+.day14__task {
+  font-size: 1.6rem;
+}
+
+.day14__ask {
+  font-size: 1.3rem;
+  margin: 0;
+}
+.day14__quiet {
+  color: #9aa59e;
+  margin: 0;
+}
+.day14__row {
+  display: flex;
+  gap: 1rem;
+}
+
+/* ── buttons ──────────────────────────────────────── */
+.day14__btn {
+  font: inherit;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  color: #eae3d2;
+  background: #7a1c1c;
+  border: 1px solid #c9a85a;
+  border-radius: 6px;
+  padding: 0.7rem 1.8rem;
+  cursor: pointer;
+  transition: background 0.2s, opacity 0.2s;
+}
+.day14__btn:hover:not(:disabled) {
+  background: #962424;
+}
+.day14__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.day14__btn--big {
+  font-size: 1.25rem;
+  padding: 1rem 2.4rem;
+}
+
+/* ── cards ────────────────────────────────────────── */
+.day14__cards {
+  display: flex;
+  gap: 1.5rem;
+}
+.day14__slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+.day14__name {
+  font-size: 0.85rem;
+  color: #9aa59e;
+  letter-spacing: 0.1em;
+}
+.day14__card {
+  position: relative;
+  width: 130px;
+  height: 182px;
+  padding: 0;
+  border: none;
+  background: none;
+  perspective: 800px;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.2s;
+}
+.day14__card:disabled {
+  cursor: default;
+}
+.day14__back,
+.day14__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid #c9a85a;
+  backface-visibility: hidden;
+  transition: transform 0.8s cubic-bezier(0.3, 0.7, 0.2, 1), box-shadow 0.2s;
+}
+.day14__back {
+  background: repeating-linear-gradient(45deg, #5c1414 0 8px, #521111 8px 16px);
+  color: #c9a85a;
+  font-size: 2.2rem;
+}
+.day14__face {
+  transform: rotateY(180deg);
+  background: #16201b;
+  font-size: 1.45rem;
+  letter-spacing: 0.14em;
+  font-weight: bold;
+}
+.day14__face--split {
+  color: #8fcf9a;
+}
+.day14__face--steal {
+  color: #e0605a;
+}
+.day14__card--up .day14__back {
+  transform: rotateY(-180deg);
+}
+.day14__card--up .day14__face {
+  transform: rotateY(0deg);
+}
+.day14__card--chosen {
+  transform: translateY(-8px);
+}
+.day14__card--chosen .day14__face {
+  box-shadow: 0 0 0 2px #c9a85a, 0 10px 30px rgba(201, 168, 90, 0.25);
+}
+.day14__card:not(:disabled):not(.day14__card--chosen):hover {
+  transform: translateY(-3px);
+}
+
+/* ── reveal ───────────────────────────────────────── */
+.day14__stage--dark::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgba(0, 0, 0, 0.55);
+  animation: day14-in 1.2s ease both;
+}
+.day14__stage--final::before {
+  background: rgba(0, 0, 0, 0.82);
+}
+.day14__stage--final .day14__face {
+  transition-duration: 1.4s;
+}
+
+.day14__result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1.25rem;
+}
+.day14__owed {
+  margin: 0;
+  color: #9aa59e;
+}
+.day14__owed strong {
+  color: #eae3d2;
+  margin-left: 0.4rem;
+  font-weight: normal;
+}
+.day14__owed--me strong {
+  font-size: 1.35rem;
+}
+.day14__tell {
+  margin: 0.8rem 0 0;
+  color: #c9a85a;
+  font-size: 0.95rem;
+}
+
+/* ── stats ────────────────────────────────────────── */
+.day14__stats {
+  border-collapse: collapse;
+  font-size: 1.1rem;
+}
+.day14__stats th {
+  font-weight: normal;
+  color: #c9a85a;
+  letter-spacing: 0.1em;
+  padding: 0 1.6rem 0.8rem;
+}
+.day14__stats td {
+  padding: 0.55rem 1.6rem;
+  border-top: 1px solid rgba(201, 168, 90, 0.2);
+}
+.day14__stats td:first-child {
+  color: #9aa59e;
+  text-align: left;
+  padding-left: 0;
+}
+.day14__womp {
+  display: block;
+  font-size: 0.7rem;
+  font-style: italic;
+  color: #7d8580;
+  animation: day14-in 0.6s 0.9s ease both;
+}
+
+/* ── motion ───────────────────────────────────────── */
+.day14__fadein {
+  animation: day14-in 0.8s ease both;
+}
+.day14__fadeout {
+  animation: day14-out 0.7s ease both;
+}
+.day14__pulse {
+  animation: day14-pulse 2.4s ease-in-out infinite;
+}
+@keyframes day14-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes day14-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes day14-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.day14__error {
+  position: relative;
+  z-index: 1;
+  color: #e0605a;
+  font-size: 0.85rem;
+}
+
+/* ── editor-only controls ─────────────────────────── */
+.day14__dev {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+}
+.day14__dev button {
+  font: 12px sans-serif;
+  background: rgba(255, 255, 255, 0.08);
+  color: #9aa59e;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+@media (max-width: 420px) {
+  .day14__card {
+    width: 112px;
+    height: 157px;
+  }
+}

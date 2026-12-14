@@ -260,22 +260,85 @@ function RunPanel({ runStart, now, canSkip, onSkip, onDone: finish }) {
   )
 }
 
-// ── Special moments ──
-function Event({ event, onPowerCut, onPowerBack, onWhirr, onDone }) {
+// ── The big moment: pull the lever, the machine charges, everything blows ──
+const CHARGE_MS = 5200
+const SHOUTS = [
+  [300, "It's working..."],
+  [1500, "IT'S WORKING!"],
+  [2700, 'MORE POWER!'],
+  [3800, "IT'S ALIIIIVE—"],
+]
+
+function PowerCut({ onPowerCut, onShake, onDone }) {
+  const [phase, setPhase] = useState('lever') // lever → charging → bang
+  const [shout, setShout] = useState(null)
+
+  const charging = phase !== 'lever'
+
+  // Started once by the lever. Changing phase mid-way must not cancel it,
+  // so it only depends on `charging`, which never goes back to false.
   useEffect(() => {
+    if (!charging) return
+    const timers = [
+      ...SHOUTS.map(([ms, text]) => setTimeout(() => setShout(text), ms)),
+      setTimeout(() => onShake(2), 1700),
+      setTimeout(() => onShake(3), 3400),
+      setTimeout(() => {
+        onShake(0)
+        setShout(null)
+        setPhase('bang')
+        sound.bang()
+        onPowerCut()
+      }, CHARGE_MS),
+      setTimeout(() => {
+        sound.duck(false)
+        onDone()
+      }, CHARGE_MS + 2200),
+    ]
+    return () => {
+      timers.forEach(clearTimeout)
+      sound.duck(false) // never leave the music stuck silent
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [charging])
+
+  function pull() {
+    sound.lever()
+    sound.duck(true)
+    sound.charge(CHARGE_MS / 1000)
+    onShake(1)
+    setPhase('charging')
+  }
+
+  if (phase === 'lever') {
+    return (
+      <div className="day08__overlay day08__overlay--clear">
+        <button type="button" className="day08__lever" onClick={pull}>
+          PULL THE LEVER
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      {phase === 'charging' && <div className="day08__flicker" />}
+      {shout && (
+        <p key={shout} className="day08__shout">
+          {shout}
+        </p>
+      )}
+      {phase === 'bang' && <div className="day08__bang" />}
+    </>
+  )
+}
+
+// ── Special moments ──
+function Event({ event, onPowerCut, onPowerBack, onShake, onDone }) {
+  useEffect(() => {
+    if (event === 'powercut') return
     const timers = []
-    if (event === 'powercut') {
-      onWhirr(true)
-      sound.whirr()
-      timers.push(
-        setTimeout(() => {
-          onWhirr(false)
-          sound.powerDown()
-          onPowerCut()
-        }, 1400),
-        setTimeout(onDone, 2400),
-      )
-    } else if (event === 'powerback') {
+    if (event === 'powerback') {
       sound.powerUp()
       onPowerBack()
       timers.push(setTimeout(onDone, 600))
@@ -286,6 +349,10 @@ function Event({ event, onPowerCut, onPowerBack, onWhirr, onDone }) {
     // Runs once per event.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  if (event === 'powercut') {
+    return <PowerCut onPowerCut={onPowerCut} onShake={onShake} onDone={onDone} />
+  }
   return null
 }
 
@@ -324,7 +391,7 @@ export default function Day08({ isPreview }) {
   const [scene, setScene] = useState('street') // 'street' or a place you're inside
   const [visit, setVisit] = useState(null) // { place, correct, segments, index }
   const [view, setView] = useState('town')
-  const [whirr, setWhirr] = useState(false)
+  const [shake, setShake] = useState(0) // 0 still … 3 violent
   const [muted, setMuted] = useState(() => {
     try {
       return localStorage.getItem(MUTE_KEY) === '1'
@@ -372,6 +439,7 @@ export default function Day08({ isPreview }) {
   if (game.finished) track = 'egg'
   else if (!game.started) track = null
   else if (scene === 'plant' && onWheel) track = 'run'
+  else if (game.powerOut && scene !== 'plant') track = 'dark'
   else if (scene !== 'street') track = scene
   else track = game.powerOut ? 'dark' : 'street'
   useEffect(() => sound.music(track), [track])
@@ -524,7 +592,7 @@ export default function Day08({ isPreview }) {
 
       {inside && (
         <div className="day08__inside">
-          <div className={`day08__room${scene !== 'plant' ? ' day08__room--zoom' : ''}${whirr ? ' is-whirring' : ''}`}>
+          <div className={`day08__room${scene !== 'plant' ? ' day08__room--zoom' : ''}${shake ? ` is-shaking is-shaking-${shake}` : ''}`}>
             <Room kind={scene} />
 
             {scene === 'plant' && (
@@ -610,7 +678,7 @@ export default function Day08({ isPreview }) {
         <Event
           key={visit.index}
           event={seg.event}
-          onWhirr={setWhirr}
+          onShake={setShake}
           onPowerCut={() => setGame((g) => ({ ...g, powerOut: true }))}
           onPowerBack={() => setGame((g) => ({ ...g, powerOut: false, runStart: null }))}
           onDone={next}

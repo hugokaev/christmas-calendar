@@ -13,6 +13,7 @@
 let ctx = null
 let master, musicBus, sfxBus
 let muted = false
+let ducked = false // music held silent for a big moment
 let noiseBuf = null
 
 // ── Setup ──────────────────────────────────────────────────────────
@@ -236,7 +237,7 @@ function startMusic(name) {
   nextTime = ctx.currentTime + 0.12
   musicBus.gain.cancelScheduledValues(ctx.currentTime)
   musicBus.gain.setValueAtTime(0.0001, ctx.currentTime)
-  musicBus.gain.linearRampToValueAtTime(0.32, ctx.currentTime + 0.6)
+  musicBus.gain.linearRampToValueAtTime(ducked ? 0.0001 : 0.32, ctx.currentTime + 0.6)
   timer = setInterval(tick, 30)
 }
 
@@ -299,6 +300,54 @@ export function whirr() {
   tone(55, t, 1.4, { type: 'sawtooth', vol: 0.18, slide: 480, attack: 0.3 })
   tone(110, t, 1.4, { type: 'square', vol: 0.06, slide: 960, attack: 0.3 })
   for (let i = 0; i < 6; i++) noise(t + i * 0.22, 0.06, { vol: 0.12, highpass: 3000 })
+}
+
+// Fade the music out (true) or back in (false), for big moments.
+export function duck(on) {
+  ducked = on
+  if (!ctx) return
+  const t = ctx.currentTime
+  musicBus.gain.cancelScheduledValues(t)
+  musicBus.gain.setValueAtTime(musicBus.gain.value, t)
+  musicBus.gain.linearRampToValueAtTime(on ? 0.0001 : 0.32, t + (on ? 0.25 : 1.2))
+}
+
+// A big heavy lever: clunk.
+export function lever() {
+  if (!ready()) return
+  const t = ctx.currentTime
+  noise(t, 0.18, { vol: 0.5, lowpass: 700 })
+  tone(90, t, 0.25, { vol: 0.3, slide: 55 })
+  tone(1400, t + 0.02, 0.05, { type: 'triangle', vol: 0.12 })
+}
+
+// The machine charging up for `seconds`: a rising roar with crackles
+// that come faster and faster.
+export function charge(seconds) {
+  if (!ready()) return
+  const t = ctx.currentTime
+  tone(40, t, seconds, { type: 'sawtooth', vol: 0.22, slide: 900, attack: 0.4 })
+  tone(80, t, seconds, { type: 'square', vol: 0.07, slide: 1800, attack: 0.4 })
+  tone(60, t, seconds, { type: 'sine', vol: 0.35, slide: 140, attack: 0.2 })
+  let at = 0.3
+  let gap = 0.45
+  while (at < seconds) {
+    noise(t + at, 0.05 + Math.random() * 0.05, { vol: 0.15 + (at / seconds) * 0.3, highpass: 2500 })
+    if (Math.random() < 0.5) tone(1200 + Math.random() * 2400, t + at, 0.04, { vol: 0.06, slide: 300 })
+    at += gap
+    gap = Math.max(0.05, gap * 0.86)
+  }
+}
+
+// Everything blows: a huge boom, then nothing.
+export function bang() {
+  if (!ready()) return
+  const t = ctx.currentTime
+  noise(t, 0.35, { vol: 0.8, highpass: 1500 })
+  noise(t, 1.6, { vol: 0.9, lowpass: 1800 })
+  tone(140, t, 1.5, { type: 'sine', vol: 0.9, slide: 25 })
+  tone(70, t, 1.2, { type: 'square', vol: 0.2, slide: 20 })
+  tone(480, t + 0.1, 1.2, { type: 'sawtooth', vol: 0.12, slide: 28 })
 }
 
 export function powerDown() {

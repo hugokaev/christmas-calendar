@@ -352,7 +352,7 @@ function startHeartbeat() {
 
 // Frog noises while he talks: a short, low, buzzy croak.
 let croakCtx = null
-function croak() {
+export function croak() {
   const AudioCtx = window.AudioContext || window.webkitAudioContext
   if (!AudioCtx) return
   croakCtx ??= new AudioCtx()
@@ -403,7 +403,7 @@ const QTE_GAP_MS = 250
 const TYPE_SPEED_MS = 70 // per letter
 
 // Reveals `text` one letter at a time. `skip` shows it all at once.
-function useTypewriter(text, key) {
+export function useTypewriter(text, key) {
   const [count, setCount] = useState(0)
 
   useEffect(() => {
@@ -722,7 +722,7 @@ export default function Day06() {
 
 // His head: the frog drawing, or Gabriel's face. `flying` sends it up and
 // away like a pulled-off mask.
-function Face({ which, flying, onDone }) {
+export function Face({ which, flying, onDone }) {
   const className = `day06__head${flying ? ' day06__head--flying' : ''}`
   const props = { onAnimationEnd: flying ? onDone : undefined }
 

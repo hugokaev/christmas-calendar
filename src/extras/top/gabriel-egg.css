@@ -60,6 +60,25 @@
   color: #555;
 }
 
+.gegg__bar {
+  height: 10px;
+  border: 1px solid #000;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.gegg__fill {
+  display: block;
+  height: 100%;
+  background: #7cc96a;
+}
+
+.gegg__exp {
+  margin: 4px 0 16px;
+  font-size: 0.8rem;
+  color: #555;
+}
+
 .gegg__close {
   font: inherit;
   background: none;

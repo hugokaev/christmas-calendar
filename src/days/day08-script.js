@@ -161,8 +161,12 @@ export const SCRIPT = [
   {
     at: 'lab',
     lines: [
-      'The hair! Loaf breath, horse hair, and now... ELECTRICITY.',
-      'Stand back. IT\'S ALIIIVE—',
+      'The hair. Oh, it\'s PERFECT.',
+      '*the scientist drops it into the machine. Something inside growls.*',
+      'Loaf breath. Horse hair. All that\'s missing now is... POWER.',
+      'Every volt in the city, straight into this machine. All at once.',
+      'Is that safe? Absolutely not. Put these goggles on.',
+      'You\'ve earned this. Pull the lever.',
     ],
     event: 'powercut',
     eventLines: [

@@ -263,9 +263,81 @@ body:has(.day08--out) .backarrow:focus-visible {
   z-index: 3;
 }
 
-.is-whirring {
-  animation: day08-whirr 0.12s linear infinite;
-  filter: brightness(1.35) saturate(1.2);
+/* The machine charging: the room shakes harder at each stage. */
+.is-shaking-1 {
+  animation: day08-shake-1 0.14s linear infinite;
+  filter: brightness(1.15);
+}
+
+.is-shaking-2 {
+  animation: day08-shake-2 0.1s linear infinite;
+  filter: brightness(1.35) saturate(1.3);
+}
+
+.is-shaking-3 {
+  animation: day08-shake-3 0.07s linear infinite;
+  filter: brightness(1.6) saturate(1.5) hue-rotate(-20deg);
+}
+
+.day08__overlay.day08__overlay--clear {
+  background: none;
+  align-items: end;
+  padding-bottom: max(40px, env(safe-area-inset-bottom));
+}
+
+.day08__lever {
+  font: inherit;
+  font-size: clamp(1.25rem, 5vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fff;
+  background: #d61f1f;
+  border: none;
+  padding: 18px 30px 22px;
+  box-shadow: 0 0 0 4px #2b1d2a, inset 0 -6px 0 #8f1212, 0 0 40px 8px rgba(255, 60, 40, 0.55);
+  cursor: pointer;
+  animation: day08-throb 0.8s ease-in-out infinite;
+}
+
+.day08__lever:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 4px #2b1d2a, inset 0 -2px 0 #8f1212;
+}
+
+/* Lights flickering while the machine charges. */
+.day08__flicker {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: #fff6c0;
+  mix-blend-mode: overlay;
+  animation: day08-flicker 5.2s linear both;
+}
+
+.day08__shout {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 18%;
+  z-index: 6;
+  margin: 0;
+  text-align: center;
+  font-size: clamp(1.75rem, 8vw, 3.5rem);
+  font-weight: 700;
+  color: #b6ff5c;
+  text-shadow: 3px 3px 0 #2b1d2a, -3px -3px 0 #2b1d2a, 3px -3px 0 #2b1d2a, -3px 3px 0 #2b1d2a, 0 0 24px #7dff2a;
+  pointer-events: none;
+  animation: day08-shout 1.1s ease-out both, day08-shake-2 0.1s linear infinite;
+}
+
+.day08__bang {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  background: #fff;
+  pointer-events: none;
+  animation: day08-bang 1.4s ease-out both;
 }
 
 /* ── Power cut ── */
@@ -475,6 +547,64 @@ body:has(.day08--out) .backarrow:focus-visible {
   100% { opacity: 0; transform: scale(1.3); }
 }
 
+@keyframes day08-shake-1 {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-1px, 1px); }
+  50% { transform: translate(1px, -1px); }
+  75% { transform: translate(-1px, -1px); }
+}
+
+@keyframes day08-shake-2 {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-4px, 2px); }
+  50% { transform: translate(3px, -3px); }
+  75% { transform: translate(-2px, -4px); }
+}
+
+@keyframes day08-shake-3 {
+  0% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(-9px, 5px) rotate(-0.6deg); }
+  50% { transform: translate(8px, -6px) rotate(0.6deg); }
+  75% { transform: translate(-6px, -8px) rotate(-0.4deg); }
+}
+
+@keyframes day08-throb {
+  50% { transform: scale(1.07); }
+}
+
+@keyframes day08-flicker {
+  0%, 30% { opacity: 0; }
+  31% { opacity: 0.6; }
+  33%, 50% { opacity: 0; }
+  51% { opacity: 0.8; }
+  53% { opacity: 0; }
+  60% { opacity: 0.7; }
+  62%, 68% { opacity: 0; }
+  69% { opacity: 1; }
+  71% { opacity: 0; }
+  76% { opacity: 0.9; }
+  78% { opacity: 0.1; }
+  82% { opacity: 1; }
+  84% { opacity: 0.2; }
+  87% { opacity: 1; }
+  89% { opacity: 0.3; }
+  92%, 100% { opacity: 1; }
+}
+
+@keyframes day08-shout {
+  0% { opacity: 0; scale: 0.4; }
+  20% { opacity: 1; scale: 1.15; }
+  35% { scale: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; scale: 1.1; }
+}
+
+@keyframes day08-bang {
+  0% { opacity: 1; }
+  25% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 @keyframes day08-pulse {
   50% { opacity: 0.3; }
 }
@@ -486,12 +616,6 @@ body:has(.day08--out) .backarrow:focus-visible {
   60% { transform: rotate(0); }
 }
 
-@keyframes day08-whirr {
-  0% { transform: translate(0, 0); }
-  25% { transform: translate(-2px, 1px); }
-  50% { transform: translate(2px, -1px); }
-  75% { transform: translate(-1px, -2px); }
-}
 
 @keyframes day08-nudge {
   50% { transform: translate(6px, -50%); }
@@ -517,7 +641,10 @@ body:has(.day08--out) .backarrow:focus-visible {
   .day08__track { transition: none; }
   .day08__egg,
   .day08__arrow--right,
-  .is-whirring,
+  .is-shaking,
+  .day08__shout,
+  .day08__lever,
+  .day08__flicker,
   .day08__intro-tap,
   .day08__more,
   .day08__snow,
