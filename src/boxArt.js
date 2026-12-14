@@ -14,6 +14,7 @@ import day07 from './assets/box-day07.png'
 import day09 from './assets/box-day09.png'
 import day11 from './assets/box-day11.png'
 import day13 from './assets/box-day13.png'
+import day14 from './assets/box-day14.png'
 
 export const BOX_ART = {
   1: day01,
@@ -26,6 +27,7 @@ export const BOX_ART = {
   9: day09,
   11: day11,
   13: day13,
+  14: day14,
 }
 
 // Optional spoiler-free picture shown instead until the day unlocks.
