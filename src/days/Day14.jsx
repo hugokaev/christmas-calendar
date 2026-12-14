@@ -47,15 +47,24 @@ async function loadRow() {
   return data?.secret_data ?? {}
 }
 
+// Gabriel's round 1 card, locked in ahead of time.
+const OPENER = 'aDN4OXBhcXcybTh0eg=='
+
+function startingGame() {
+  const game = emptyGame()
+  game.rounds[0].a = OPENER
+  return game
+}
+
 async function loadGame() {
   const row = await loadRow()
-  return row.game ?? emptyGame()
+  return row.game ?? startingGame()
 }
 
 // Read the latest copy, change it, write it back.
 async function changeGame(change) {
   const row = await loadRow()
-  const game = row.game ?? emptyGame()
+  const game = row.game ?? startingGame()
   change(game)
   const { error } = await supabase
     .from('challenges')
