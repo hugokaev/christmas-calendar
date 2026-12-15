@@ -1,242 +1,268 @@
-// 15 December — THE MACHINE.
+// 15 December — JESUS SIMULATOR.
 //
-// A Roblox-style RNG spinner in a basement casino. Ten pulls. Most
-// of them are small and forgettable; the fourth one stops the room,
-// and the tenth one is INFINITY, which nobody has ever hit. Every
-// pull is an exercise, and at the end you owe all ten of them at
-// once, which is the joke.
+// A Roblox-style clicker on the shore of the Sea of Galilee. Tap to
+// gain faith, buy upgrades that earn faith for you, and unlock the four
+// big miracles. Each miracle is locked behind a real set of exercise:
+// do the reps, press AMEN, watch the miracle. All four is the workout.
 //
-// The table of rarities and exercises is in day15-rng.js.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { newRun, oddsLabel, reelFace, spinTime, SPINS } from './day15-rng.js'
+// The numbers are in day15-data.js, the pixel scene in day15-scene.js;
+// neither filename looks like Day15.jsx, so the day-finder skips them.
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { UPGRADES, MIRACLES, price, short } from './day15-data.js'
+import { createScene } from './day15-scene.js'
+import * as sound from './day15-sound.js'
 import './Day15.css'
 
-/** A number that rolls up to its target, for the odds counter. */
-function useCountUp(to, run) {
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    let frame = 0
-    const start = performance.now()
-    const tick = (now) => {
-      const t = Math.min(1, (now - start) / 900)
-      // ease out, so it slams up and settles
-      setN(Math.round(to * (1 - Math.pow(1 - t, 3))))
-      if (t < 1) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [to, run])
-  return n
+const SAVE_KEY = 'day15-sim'
+const END = { key: 'ending', name: 'The Star of Bethlehem', line: 'Night falls on Galilee, and a star rises over the shore.' }
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY))
+    if (s && typeof s.faith === 'number') return { owned: {}, done: [], total: 0, ...s }
+  } catch {
+    // nothing saved, or it is broken: start again
+  }
+  return { faith: 0, total: 0, owned: {}, done: [] }
 }
 
-export default function Day15({ secret }) {
-  // intro | idle | spinning | reveal | done
-  const [stage, setStage] = useState('intro')
-  const [run, setRun] = useState(0)
-  const [pulls, setPulls] = useState(() => newRun())
-  const [at, setAt] = useState(0)          // how many pulls are done
-  const [face, setFace] = useState(null)   // what the reel is showing
-  const [won, setWon] = useState([])       // what you have collected
+export default function Day15() {
+  const [game, setGame] = useState(load)
+  const [ask, setAsk] = useState(null) // the miracle waiting for its reps
+  const [playing, setPlaying] = useState(null)
+  const [muted, setMuted] = useState(false)
+  const canvasRef = useRef(null)
+  const sceneRef = useRef(null)
+  const live = useRef(game)
+  live.current = game
 
-  const rafRef = useRef(null)
-  const stageRef = useRef('intro')
-  useEffect(() => { stageRef.current = stage }, [stage])
+  // what everything is worth right now
+  const mult = MIRACLES.filter((m) => game.done.includes(m.key)).reduce((a, m) => a * m.mult, 1)
+  const perTap = (1 + UPGRADES.reduce((a, u) => a + u.click * (game.owned[u.key] || 0), 0)) * mult
+  const perSec = UPGRADES.reduce((a, u) => a + u.rate * (game.owned[u.key] || 0), 0) * mult
+  const next = MIRACLES.find((m) => !game.done.includes(m.key))
+  const finished = !next
 
-  const title = secret?.title?.trim() || 'THE MACHINE'
-
-  const next = pulls[at] ?? null
-  const landed = stage === 'reveal' ? won[won.length - 1] : null
-  const bigOne = landed && (landed.rarity.key === 'ultra' || landed.rarity.key === 'infinity')
-
-  // ── a pull ────────────────────────────────────────────────────────
-
-  const spin = useCallback(() => {
-    if (stageRef.current !== 'idle' && stageRef.current !== 'intro') return
-    const pull = pulls[at]
-    if (!pull) return
-
-    setStage('spinning')
-    const key = pull.rarity.key
-    const length = spinTime(key)
-    const start = performance.now()
-    // the reel steps rather than runs: fast at first, then slower
-    // and slower, which is the whole feel of one of these
-    let nextStep = 0
-
-    const frame = (now) => {
-      const t = Math.min(1, (now - start) / length)
-      if (now >= nextStep) {
-        setFace(reelFace(key, t))
-        // 28ms at the start, up to about 360ms as it dies
-        nextStep = now + 28 + Math.pow(t, 3) * 340
-      }
-      if (t < 1) {
-        rafRef.current = requestAnimationFrame(frame)
-      } else {
-        setFace(pull.rarity)
-        setWon((list) => [...list, pull])
-        setAt((n) => n + 1)
-        setStage('reveal')
-      }
+  useEffect(() => {
+    const scene = createScene(canvasRef.current)
+    sceneRef.current = scene
+    return () => {
+      scene.dispose()
+      sound.stop()
     }
-    rafRef.current = requestAnimationFrame(frame)
-  }, [at, pulls])
-
-  useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current) }, [])
-
-  /** Clear the reveal and get ready for the next one. */
-  const carryOn = useCallback(() => {
-    if (at >= SPINS) setStage('done')
-    else setStage('idle')
-  }, [at])
-
-  const again = useCallback(() => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current)
-    setPulls(newRun())
-    setAt(0)
-    setWon([])
-    setFace(null)
-    setStage('idle')
-    setRun((n) => n + 1)
   }, [])
 
-  // space or enter works the machine, so you can hammer it
+  // the scene follows the game
   useEffect(() => {
-    function key(e) {
-      if (e.key !== ' ' && e.key !== 'Enter') return
-      e.preventDefault()
-      if (stageRef.current === 'reveal') carryOn()
-      else if (stageRef.current === 'idle' || stageRef.current === 'intro') spin()
+    sceneRef.current?.set({
+      disciples: game.owned.disciple || 0,
+      crowd: Math.min(300, Math.round(Math.log10(1 + game.total) * 45)),
+      done: game.done,
+      ended: !!game.ended,
+    })
+  }, [game])
+
+  // faith per second, and saving
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (perSec > 0) setGame((g) => ({ ...g, faith: g.faith + perSec / 10, total: g.total + perSec / 10 }))
+    }, 100)
+    return () => clearInterval(id)
+  }, [perSec])
+  useEffect(() => {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(game))
+    } catch {
+      // private mode: the game still works, it just will not remember
     }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  }, [spin, carryOn])
+  }, [game])
 
-  // ── the bill ──────────────────────────────────────────────────────
+  const tap = useCallback(() => {
+    sound.unlock()
+    sound.sfx('tap')
+    sceneRef.current?.tap(`+${short(perTap)}`)
+    setGame((g) => ({ ...g, faith: g.faith + perTap, total: g.total + perTap }))
+  }, [perTap])
 
-  const odds = useCountUp(landed?.rarity.odds ?? 0, won.length)
+  const buy = (u) => {
+    sound.unlock()
+    const n = game.owned[u.key] || 0
+    const cost = price(u, n)
+    if (game.faith < cost || (u.max && n >= u.max)) return sound.sfx('no')
+    sound.sfx('buy')
+    setGame((g) => ({ ...g, faith: g.faith - cost, owned: { ...g.owned, [u.key]: n + 1 } }))
+  }
 
-  const bill = useMemo(() => won.map((p) => p.task), [won])
+  const amen = async () => {
+    const m = ask
+    setAsk(null)
+    setGame((g) => ({ ...g, faith: g.faith - m.cost }))
+    sound.sfx('amen')
+    // scroll up so the miracle is in view
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setPlaying(m)
+    setTimeout(() => sound.sfx('miracle'), 400)
+    await sceneRef.current.play(m.key)
+    setGame((g) => ({ ...g, done: [...g.done, m.key] }))
+    // the last miracle rolls straight into the ending
+    if (m.key === MIRACLES[MIRACLES.length - 1].key) {
+      await wait(1200)
+      await ending()
+      return
+    }
+    setTimeout(() => setPlaying(null), 2600)
+  }
 
-  const shown = face ?? next?.rarity ?? null
+  const ending = async () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setPlaying(END)
+    sound.unlock()
+    setTimeout(() => sound.sfx('miracle'), 5000)
+    setTimeout(() => sound.sfx('amen'), 11200)
+    setTimeout(() => sound.sfx('miracle'), 11400)
+    await sceneRef.current.play('ending', [
+      'You performed every miracle.',
+      ...MIRACLES.map((m) => `${m.name}: ${m.reps}`),
+    ])
+    setGame((g) => ({ ...g, ended: true }))
+    setPlaying(null)
+  }
+
+  // space or enter taps too
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.key === ' ' || e.key === 'Enter') && !ask && e.target === document.body) {
+        e.preventDefault()
+        tap()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [tap, ask])
 
   return (
-    <div className={`day15 day15--${stage}${bigOne ? ` day15--big day15--${landed.rarity.key}` : ''}`}>
-      {/* the room: a wall of lights that never stop moving */}
-      <div className="day15__room" aria-hidden="true">
-        <span className="day15__glow day15__glow--a" />
-        <span className="day15__glow day15__glow--b" />
-        <div className="day15__bulbs">
-          {Array.from({ length: 28 }, (_, i) => (
-            <i key={i} style={{ animationDelay: `${(i % 14) * 0.11}s` }} />
-          ))}
+    <div className="day15">
+      {/* the bar: never on top of the scene */}
+      <header className="day15__bar">
+        <div className="day15__title">JESUS SIMULATOR</div>
+        <div className="day15__faith">
+          <b>✝ {short(game.faith)}</b>
+          <em>
+            {short(perTap)}/tap · {short(perSec)}/s{mult > 1 ? ` · x${mult}` : ''}
+          </em>
         </div>
+        <button
+          type="button"
+          className="day15__mute"
+          onClick={() => {
+            sound.setMuted(!muted)
+            setMuted(!muted)
+          }}
+          aria-label={muted ? 'Sound on' : 'Sound off'}
+        >
+          {muted ? '🔇' : '🔊'}
+        </button>
+      </header>
+
+      <div className="day15__stage">
+        <canvas ref={canvasRef} className="day15__canvas" onPointerDown={playing ? undefined : tap} />
       </div>
 
-      {stage === 'intro' && (
-        <div className="day15__intro">
-          <p className="day15__kicker">15 DEC · THE BASEMENT CASINO</p>
-          <h1 className="day15__title">{title}</h1>
-          <p className="day15__blurb">
-            Ten pulls. Whatever the machine gives you, you owe. All of it,
-            at the end, in one go.
-          </p>
-          <p className="day15__smallprint">
-            It has never dropped an INFINITY. Statistically it never will.
-          </p>
-          <button className="day15__lever" type="button" onClick={spin}>
-            PULL
-          </button>
-        </div>
-      )}
+      {/* under the scene: a hint, or what the miracle was */}
+      <div className={`day15__ticker${playing ? ' is-miracle' : ''}`} key={playing ? playing.key : 'idle'}>
+        {playing ? (
+          <>
+            <b>✝ {playing.name}</b>
+            <span>{playing.line}</span>
+          </>
+        ) : (
+          <span>{game.total < 1 ? 'Tap the shore to perform miracles' : `${next ? `Next miracle: ${next.name}` : 'Every miracle performed'}`}</span>
+        )}
+      </div>
 
-      {stage !== 'intro' && stage !== 'done' && (
-        <>
-          <div className="day15__counter">
-            <b>{Math.min(at + (stage === 'spinning' ? 1 : 0), SPINS) || 1}</b>
-            <span>/ {SPINS}</span>
-          </div>
-
-          <div className="day15__machine">
-            <div className="day15__window">
-              <p className={`day15__face day15__face--${shown?.key ?? 'common'}`}>
-                {shown?.name ?? '—'}
-              </p>
-              <p className="day15__odds">
-                {stage === 'reveal' && landed
-                  ? oddsLabel(odds)
-                  : shown
-                    ? oddsLabel(shown.odds)
-                    : ''}
-              </p>
-            </div>
-
-            {stage === 'spinning' && next?.rarity.hype && (
-              <p className="day15__hype">{next.rarity.hype}</p>
-            )}
-
-            {stage === 'reveal' && landed && (
-              <div className="day15__prize">
-                <p className="day15__prizelabel">YOU OWE</p>
-                <p className="day15__prizetask">{landed.task}</p>
-                <button className="day15__lever" type="button" onClick={carryOn}>
-                  {at >= SPINS ? 'SEE THE DAMAGE' : 'PULL AGAIN'}
-                </button>
-              </div>
-            )}
-
-            {stage === 'idle' && (
-              <button className="day15__lever" type="button" onClick={spin}>
-                PULL {at + 1} OF {SPINS}
+      <div className="day15__panel">
+        <section className="day15__shop">
+          <h2>UPGRADES</h2>
+          {UPGRADES.map((u) => {
+            const n = game.owned[u.key] || 0
+            const cost = price(u, n)
+            const maxed = u.max && n >= u.max
+            return (
+              <button
+                key={u.key}
+                type="button"
+                className={`day15__up${game.faith >= cost && !maxed ? ' is-ok' : ''}`}
+                onClick={() => buy(u)}
+                disabled={maxed}
+              >
+                <i>{u.icon}</i>
+                <span>
+                  <b>{u.name}</b>
+                  <small>{u.blurb}</small>
+                </span>
+                <span className="day15__cost">{maxed ? 'MAX' : `✝ ${short(cost)}`}</span>
+                <span className="day15__n">{n}</span>
               </button>
-            )}
-          </div>
+            )
+          })}
+        </section>
 
-          {/* what is already on the slip */}
-          {won.length > 0 && stage !== 'spinning' && (
-            <ol className="day15__slip">
-              {won.map((p) => (
-                <li key={p.n} className={`day15__sliprow day15__sliprow--${p.rarity.key}`}>
-                  <b>{p.task}</b>
-                  <small>{p.rarity.name}</small>
-                </li>
-              ))}
-            </ol>
+        <section className="day15__miracles">
+          <h2>MIRACLES</h2>
+          {MIRACLES.map((m) => {
+            const done = game.done.includes(m.key)
+            const isNext = next && next.key === m.key
+            const can = isNext && game.faith >= m.cost && !playing
+            return (
+              <div key={m.key} className={`day15__mir${done ? ' is-done' : ''}${isNext ? ' is-next' : ''}`}>
+                <div>
+                  <b>{m.name}</b>
+                  <small>
+                    {done ? `Done · x${m.mult} forever` : `✝ ${short(m.cost)} + ${m.reps} · x${m.mult} faith`}
+                  </small>
+                </div>
+                {!done && (
+                  <button type="button" disabled={!can} onClick={() => setAsk(m)}>
+                    {isNext ? 'PERFORM' : '🔒'}
+                  </button>
+                )}
+              </div>
+            )
+          })}
+          {finished && (
+            <div className="day15__done">
+              <b>ALL FOUR MIRACLES DONE</b>
+              <span>Today&rsquo;s workout, all done by you:</span>
+              <ul>
+                {MIRACLES.map((m) => (
+                  <li key={m.key}>{m.reps}</li>
+                ))}
+              </ul>
+              <button type="button" className="day15__replay" onClick={ending} disabled={!!playing}>
+                ▶ WATCH THE ENDING
+              </button>
+            </div>
           )}
-        </>
-      )}
+        </section>
+      </div>
 
-      {stage === 'done' && (
-        <div className="day15__done">
-          <p className="day15__kicker">THE MACHINE HAS FINISHED WITH YOU</p>
-          <h1 className="day15__title">THE BILL</h1>
-          <p className="day15__blurb">All ten. Today. In any order you like.</p>
-          <ol className="day15__bill">
-            {bill.map((task, i) => (
-              <li key={won[i].n} className={`day15__billrow day15__billrow--${won[i].rarity.key}`}>
-                <span className="day15__billtag">{won[i].rarity.name}</span>
-                <b>{task}</b>
-              </li>
-            ))}
-          </ol>
-          <p className="day15__smallprint">
-            You pulled an INFINITY. One in {RARITY_INFINITY_LABEL}. Nobody will believe you.
-          </p>
-          <button className="day15__lever day15__lever--quiet" type="button" onClick={again}>
-            PULL IT ALL AGAIN
-          </button>
-        </div>
-      )}
-
-      {/* the cutscene for the two that matter */}
-      {bigOne && (
-        <div className={`day15__cut day15__cut--${landed.rarity.key}`} aria-hidden="true">
-          <span className="day15__rays" />
-          <span className="day15__burst" />
+      {ask && (
+        <div className="day15__ask-wrap" onClick={() => setAsk(null)}>
+          <div className="day15__ask" onClick={(e) => e.stopPropagation()}>
+            <span>TO PERFORM</span>
+            <b>{ask.name}</b>
+            <p>Do this for real first:</p>
+            <div className="day15__reps">{ask.reps}</div>
+            <button type="button" className="day15__amen" onClick={amen}>
+              I DID IT · AMEN
+            </button>
+            <button type="button" className="day15__later" onClick={() => setAsk(null)}>
+              Not yet
+            </button>
+          </div>
         </div>
       )}
     </div>
   )
 }
-
-const RARITY_INFINITY_LABEL = (999999999999).toLocaleString('en-GB')
