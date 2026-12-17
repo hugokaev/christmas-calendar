@@ -1,0 +1,138 @@
+/* 17 December — on purpose. */
+.day17 {
+  min-height: 100vh;
+  padding: 50px 8px 30px;
+  box-sizing: border-box;
+  color: #0000ff;
+  font-family: 'Comic Sans MS', 'Comic Sans', 'Chalkboard SE', cursive;
+  background-color: #00ffff;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 0, 255, 0.35) 0 12px, transparent 12px 24px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 0, 0.5) 0 12px, transparent 12px 24px);
+  cursor: crosshair;
+}
+.day17__marquee {
+  display: block;
+  background: #ff0000;
+  color: #ffff00;
+  font-family: 'Courier New', monospace;
+  font-weight: bold;
+  border: 3px ridge #888;
+}
+.day17__title {
+  font-family: Impact, 'Comic Sans MS', sans-serif;
+  font-size: clamp(1.8rem, 7vw, 3.6rem);
+  margin: 18px 0 0;
+  background: linear-gradient(90deg, red, orange, yellow, lime, cyan, blue, magenta, red);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1px #000;
+  transform: rotate(-2deg);
+  text-shadow: none;
+  filter: drop-shadow(4px 4px 0 #ff00ff) drop-shadow(-3px -2px 0 #00ff00);
+}
+.day17__fine {
+  font-family: 'Times New Roman', serif;
+  color: #808080;
+  font-size: 11px;
+  margin: 6px 0 12px 140px;
+}
+.day17__construction {
+  width: 40px;
+  vertical-align: middle;
+  animation: day17-wobble 0.4s steps(2) infinite;
+}
+.day17__uc {
+  font-family: Arial, sans-serif;
+  font-weight: bold;
+  color: #000;
+  background: #ffff00;
+  border: 2px dashed #000;
+  padding: 2px 6px;
+  margin-left: 6px;
+}
+@keyframes day17-wobble {
+  50% { transform: rotate(12deg); }
+}
+.day17 hr {
+  border: none;
+  height: 6px;
+  background: repeating-linear-gradient(90deg, red 0 10px, lime 10px 20px, blue 20px 30px);
+  max-width: 500px;
+  margin: 18px auto;
+}
+.day17__form table {
+  background: #c0c0c0;
+  border-color: #808080;
+  color: #000;
+  margin-left: -30px;
+}
+.day17__form input[type='text'] {
+  font-family: 'Courier New', monospace;
+  font-size: 16px;
+  width: 90px;
+}
+.day17__form input[type='submit'] {
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+}
+.day17__oops {
+  color: red;
+  font-weight: bold;
+  font-size: 20px;
+  text-decoration: underline wavy;
+}
+.day17__warn {
+  color: #ff0000;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+}
+.day17 blink {
+  animation: day17-blink 0.8s steps(1) infinite;
+  font-weight: bold;
+}
+@keyframes day17-blink {
+  50% { visibility: hidden; }
+}
+.day17__sealed {
+  background: #ffffff;
+  border: 4px outset #c0c0c0;
+  display: inline-block;
+  padding: 10px 24px;
+  color: #000;
+  transform: rotate(1.5deg);
+}
+.day17__sealed b {
+  color: #008000;
+  font-family: 'Times New Roman', serif;
+}
+.day17__n {
+  font-family: Impact, sans-serif;
+  font-size: 44px;
+  color: #ff00ff;
+  text-shadow: 3px 3px 0 #00ff00;
+}
+.day17__small {
+  font-size: 11px;
+  font-family: Verdana, sans-serif;
+  color: #808080;
+}
+.day17__counter {
+  font-family: 'Times New Roman', serif;
+  color: #000;
+}
+.day17__counter span {
+  font-family: 'Courier New', monospace;
+  background: #000;
+  color: #00ff00;
+  padding: 1px 4px;
+  letter-spacing: 3px;
+}
+.day17__footer {
+  font-size: 10px;
+  color: #800080;
+}
+.day17__footer a {
+  color: #0000ee;
+}
