@@ -1,9 +1,10 @@
-// Day 18 — presents under the tree.
+// Day 18 — STEF DAY.
 //
-// A Christmas tree with presents around its foot. Each present holds one
-// challenge; opening it shows the challenge on a card.
+// A letter from Santa first, then a living room at night: fire going,
+// snow outside, music box on the radio, and the tree with presents under
+// it. Each present is one of Stef's exercises.
 //
-// THE CHALLENGES
+// THE EXERCISES
 //
 // They come from the day's saved content (Editor -> 18 December -> Edit),
 // in the structured-data box. Never put them in this file: the code is
@@ -16,307 +17,291 @@
 //     ]
 //   }
 //
-// One present is drawn per entry, in order, so there can be as many as
-// you like. Either of title or text can be left out, and an entry can
-// also be plain text: "challenges": ["...", "..."]. For a new line inside
-// a text, write \n.
+// One present per entry, in order. Either of title or text can be left
+// out, and an entry can also be plain text: "challenges": ["...", "..."].
+// For a new line inside a text, write \n.
 //
-// The Title and Text boxes in the editor are optional. If filled in, they
-// show above the tree for everyone, before any present is opened.
-import { useFadeIn } from './gabriel-fade-in.js'
+// If nothing is saved there, Stef's own list (below) is used. It is
+// written in ROT13 so nobody spoils it by glancing at this file.
 import { useEffect, useRef, useState } from 'react'
+import { useFadeIn } from './gabriel-fade-in.js'
+import { Present, Tree, asText, readChallenges } from './day18-art.jsx'
+import * as sound from './day18-sound.js'
 import './Day18.css'
 
-// ── Reading the saved content ───────────────────────────────────────
+// The scene is drawn on a fixed stage and scaled to fit the window.
+const STAGE_W = 1000
+const STAGE_H = 640
 
-function asText(value) {
-  if (typeof value === 'string') return value.trim()
-  return typeof value === 'number' ? String(value) : ''
-}
-
-// Whatever was saved -> [{ title, text }], leaving out anything blank.
-function readChallenges(data) {
-  const list = Array.isArray(data?.challenges) ? data.challenges : []
-  return list
-    .map((entry) =>
-      entry !== null && typeof entry === 'object'
-        ? { title: asText(entry.title), text: asText(entry.text) }
-        : { title: '', text: asText(entry) },
-    )
-    .filter(({ title, text }) => title || text)
-}
-
-// ── The tree, worked out pixel by pixel ─────────────────────────────
-
-const TREE_W = 64
-const TREE_H = 86
-
-// Each tier of branches: where it starts and ends, and how wide it gets.
-const TIERS = [
-  { top: 9, bottom: 30, from: 1, to: 14 },
-  { top: 22, bottom: 49, from: 5, to: 22 },
-  { top: 39, bottom: 72, from: 10, to: 30 },
+// What the card says above each exercise. Picked per present, not at
+// random, so the same present always says the same thing.
+const MOODS = [
+  'Stef has spoken.',
+  'No returns. No exchanges.',
+  'Santa did not approve this one.',
+  'Handle with prayer.',
+  'This one was ticking.',
+  'Ho ho no.',
+  'Wrapped with love (and malice).',
+  'It was heavier than it looked.',
+  'The elves refused to carry this.',
+  'Found under the tree. Nobody admits to it.',
 ]
 
-// The bottom edge of a tier hangs in points, lowest in the middle.
-function tierBottom(tier, x) {
-  const fromMiddle = Math.abs(x - 31.5)
-  const points = [0, 1, 2, 3, 2, 1][(x + 64) % 6]
-  return tier.bottom - points - Math.floor((fromMiddle / tier.to) ** 2 * 4)
-}
+// Stef's list, in ROT13. Not a secret, just not readable at a glance.
+const STEF = [
+  '60 ohecrrf',
+  '50 chfuhcf',
+  '40 zbhagnva pyvzoref',
+  '30 zva fgnveznfgre',
+  '2x eha',
+  '10 zva fgergpu',
+  '6-7 zva erfg',
+]
 
-function inTier(tier, x, y) {
-  if (y < tier.top || y > tierBottom(tier, x)) return false
-  const along = (y - tier.top) / (tier.bottom - tier.top)
-  return Math.abs(x - 31.5) <= tier.from + (tier.to - tier.from) * along
-}
-
-function buildTree() {
-  const grid = Array.from({ length: TREE_H }, () => Array(TREE_W).fill(null))
-  const put = (x, y, colour) => {
-    if (grid[y]?.[x] !== undefined) grid[y][x] = colour
-  }
-  const box = (x, y, w, h, colour) => {
-    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) put(i, j, colour)
-  }
-
-  // Trunk and pot.
-  box(28, 66, 8, 11, '#3b2412')
-  box(29, 66, 3, 11, '#6b4020')
-  box(21, 75, 22, 4, '#3a1010')
-  box(22, 76, 20, 2, '#b93a32')
-  box(22, 76, 7, 1, '#dc6a55')
-  for (let y = 79; y < 85; y++) {
-    const inset = 23 + Math.floor((y - 79) / 3)
-    box(inset, y, TREE_W - inset * 2, 1, '#3a1010')
-    box(inset + 1, y, TREE_W - inset * 2 - 2, 1, '#8f2722')
-    box(inset + 1, y, 4, 1, '#b93a32')
-  }
-  box(25, 85, 14, 1, '#3a1010')
-
-  // Branches, lowest tier first so each one overhangs the next.
-  for (const tier of [...TIERS].reverse()) {
-    for (let y = tier.top; y <= tier.bottom; y++) {
-      for (let x = 0; x < TREE_W; x++) {
-        if (!inTier(tier, x, y)) continue
-        const edge =
-          !inTier(tier, x - 1, y) || !inTier(tier, x + 1, y) || !inTier(tier, x, y + 1)
-        const side = (x - 31.5) / tier.to // -1 left, 1 right
-        const needle = (x * 7 + y * 11 + ((x * y) % 5)) % 9
-        let colour = '#1f6b3a'
-        if (side > 0.35) colour = '#185630'
-        if (side < -0.3) colour = '#2a8247'
-        if (needle === 0) colour = side > 0.35 ? '#1f6b3a' : '#3b9a57'
-        if (needle === 4) colour = '#124526'
-        if (tierBottom(tier, x) - y < 3) colour = side < -0.3 ? '#1f6b3a' : '#124526'
-        if (edge) colour = '#0a2a18'
-        put(x, y, colour)
-      }
-    }
-  }
-
-  // Gold tinsel, sagging from left to right across each tier.
-  const tinsel = [
-    { y: 20, sag: 2, tilt: 0.16 },
-    { y: 38, sag: 3, tilt: 0.12 },
-    { y: 58, sag: 4, tilt: 0.09 },
-  ]
-  tinsel.forEach(({ y, sag, tilt }, i) => {
-    const tier = TIERS[i]
-    for (let x = 0; x < TREE_W; x++) {
-      const off = x - 31.5
-      const row = Math.round(y + off * tilt + sag * (1 - (off / tier.to) ** 2))
-      if (!inTier(tier, x, row)) continue
-      put(x, row, x % 3 === 0 ? '#fff0b0' : '#e2b33c')
-      if (x % 2 === 0 && inTier(tier, x, row + 1)) put(x, row + 1, '#b27f22')
-    }
+const rot13 = (text) =>
+  text.replace(/[a-z]/gi, (c) => {
+    const base = c <= 'Z' ? 65 : 97
+    return String.fromCharCode(((c.charCodeAt(0) - base + 13) % 26) + base)
   })
 
-  // Baubles.
-  const baubles = [
-    [31, 15, 'r'], [25, 27, 'b'], [37, 28, 'p'], [32, 33, 'r'], [19, 44, 'p'],
-    [29, 47, 'b'], [43, 45, 'r'], [40, 36, 'b'], [13, 66, 'r'], [24, 67, 'b'],
-    [35, 68, 'p'], [48, 67, 'b'], [20, 56, 'p'], [42, 57, 'r'],
-  ]
-  const shades = {
-    r: ['#c8332e', '#f08a7c', '#7d1a1c'],
-    b: ['#3f7fd0', '#a6d0f7', '#234a86'],
-    p: ['#c95aa4', '#f3b3dc', '#7b2f62'],
-  }
-  for (const [x, y, kind] of baubles) {
-    const [mid, light, dark] = shades[kind]
-    box(x - 1, y, 4, 2, mid)
-    box(x, y - 1, 2, 4, mid)
-    put(x, y, light)
-    box(x, y + 2, 2, 1, dark)
-    put(x + 2, y + 1, dark)
-  }
+const STEF_CHALLENGES = STEF.map((line) => ({ title: rot13(line), text: '' }))
 
-  // The star.
-  const star = [
-    '.....##.....',
-    '....#ww#....',
-    '....#wy#....',
-    '#####wy#####',
-    '#wwwwyyyyyy#',
-    '.#wyyyyyyo#.',
-    '..#yyyyyo#..',
-    '..#yyyyyo#..',
-    '.#yyo##yyo#.',
-    '.#yo#..#oo#.',
-    '.###....###.',
-  ]
-  const starShades = { '#': '#7a4e10', w: '#fff6c8', y: '#ffd84a', o: '#e0a02a' }
-  star.forEach((line, y) =>
-    [...line].forEach((mark, x) => {
-      if (starShades[mark]) put(26 + x, y, starShades[mark])
-    }),
-  )
+// ── The letter ──────────────────────────────────────────────────────
 
-  // Runs of one colour become one rectangle, to keep the drawing small.
-  const rects = []
-  grid.forEach((line, y) => {
-    let start = 0
-    for (let x = 1; x <= TREE_W; x++) {
-      if (x < TREE_W && line[x] === line[start]) continue
-      if (line[start]) rects.push({ x: start, y, w: x - start, fill: line[start] })
-      start = x
-    }
-  })
-  return rects
-}
+function Letter({ onDone }) {
+  const [stage, setStage] = useState('sealed') // sealed -> open -> leaving
+  const foldRef = useRef(null)
 
-const TREE = buildTree()
-
-// Little lights that twinkle out of step with each other.
-const LIGHTS = [
-  [27, 22], [36, 19], [22, 35], [35, 42], [45, 41], [16, 50], [27, 54],
-  [38, 52], [49, 59], [12, 61], [30, 62], [41, 64], [54, 67], [18, 69],
-]
-const LIGHT_COLOURS = ['#fff3b8', '#ff8f7a', '#9fe3ff', '#b8ff9e']
-
-function Tree() {
-  return (
-    <svg
-      className="day18__tree"
-      viewBox={`0 0 ${TREE_W} ${TREE_H}`}
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-    >
-      {TREE.map(({ x, y, w, fill }) => (
-        <rect key={`${x}-${y}`} x={x} y={y} width={w} height="1" fill={fill} />
-      ))}
-      {LIGHTS.map(([x, y], i) => (
-        <rect
-          key={`light-${x}-${y}`}
-          className="day18__light"
-          x={x}
-          y={y}
-          width="2"
-          height="2"
-          fill={LIGHT_COLOURS[i % LIGHT_COLOURS.length]}
-          style={{ animationDelay: `${-(i % 5) * 0.5}s` }}
-        />
-      ))}
-    </svg>
-  )
-}
-
-// ── The presents ────────────────────────────────────────────────────
-
-// Paper: main, light, dark. Ribbon: main, dark.
-const WRAPPINGS = [
-  { paper: ['#b7322d', '#d9574a', '#7c1c1d'], ribbon: ['#f2cf63', '#b98a24'] },
-  { paper: ['#2c7a4b', '#45a267', '#195033'], ribbon: ['#f4ece0', '#b9a992'] },
-  { paper: ['#33619f', '#5588c9', '#1f3d6b'], ribbon: ['#f08a7c', '#b34a42'] },
-  { paper: ['#e8dcc4', '#fff8e6', '#ab9a7b'], ribbon: ['#b7322d', '#7c1c1d'] },
-  { paper: ['#7a4a92', '#a06cba', '#4d2b60'], ribbon: ['#f2cf63', '#b98a24'] },
-  { paper: ['#c9852f', '#e9ad58', '#8a551a'], ribbon: ['#2c7a4b', '#195033'] },
-  { paper: ['#b84f83', '#dc7ca9', '#7a2c54'], ribbon: ['#f4ece0', '#b9a992'] },
-]
-
-// Left edge, top of the lid and width, on a 24 × 24 grid.
-const SHAPES = [
-  { x: 3, top: 9, w: 18 },
-  { x: 5, top: 6, w: 14 },
-  { x: 1, top: 12, w: 22 },
-  { x: 4, top: 10, w: 16 },
-]
-
-function Present({ index, opened }) {
-  const { paper, ribbon } = WRAPPINGS[index % WRAPPINGS.length]
-  const { x, top, w } = SHAPES[index % SHAPES.length]
-  const dotted = index % 3 === 1
-  const striped = index % 3 === 2
-  const mid = x + w / 2
-  const body = top + 4 // the lid is four pixels deep
-
-  const marks = []
-  if (dotted) {
-    for (let y = body + 2; y < 22; y += 3) {
-      for (let i = x + 2 + (y % 2); i < x + w - 2; i += 4) {
-        marks.push(<rect key={`${i}-${y}`} x={i} y={y} width="1" height="1" fill={paper[1]} />)
-      }
-    }
-  }
-  if (striped) {
-    for (let y = body + 2; y < 22; y += 3) {
-      marks.push(<rect key={y} x={x + 2} y={y} width={w - 4} height="1" fill={paper[1]} />)
-    }
-  }
+  useEffect(() => {
+    if (stage === 'open') foldRef.current?.focus({ preventScroll: true })
+    if (stage !== 'leaving') return
+    const t = setTimeout(onDone, 900)
+    return () => clearTimeout(t)
+  }, [stage, onDone])
 
   return (
-    <svg viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true">
-      {/* The box. */}
-      <rect x={x} y={body} width={w} height={24 - body} fill="#22110c" />
-      <rect x={x + 1} y={body} width={w - 2} height={23 - body} fill={paper[0]} />
-      <rect x={x + w - 3} y={body} width="2" height={23 - body} fill={paper[2]} />
-      {marks}
-      <rect x={mid - 2} y={body} width="4" height={23 - body} fill={ribbon[0]} />
-      <rect x={mid + 1} y={body} width="1" height={23 - body} fill={ribbon[1]} />
-      <rect x={x + 1} y={body} width={w - 2} height="1" fill={paper[2]} />
-
-      {opened ? (
-        // Open: glowing inside, with the lid gone.
-        <g>
-          <rect x={x} y={body - 2} width={w} height="3" fill="#22110c" />
-          <rect x={x + 1} y={body - 1} width={w - 2} height="1" fill="#ffe9a0" />
-          <rect x={x + 3} y={body - 4} width="1" height="1" fill="#ffe9a0" />
-          <rect x={mid} y={body - 6} width="1" height="2" fill="#fff8dc" />
-          <rect x={x + w - 4} y={body - 5} width="1" height="1" fill="#ffd84a" />
-        </g>
-      ) : (
-        // Shut: lid and bow.
-        <g className="day18__lid">
-          <rect x={x - 1} y={top} width={w + 2} height="5" fill="#22110c" />
-          <rect x={x} y={top + 1} width={w} height="3" fill={paper[0]} />
-          <rect x={x} y={top + 1} width={w} height="1" fill={paper[1]} />
-          <rect x={mid - 2} y={top + 1} width="4" height="3" fill={ribbon[0]} />
-          <rect x={mid + 1} y={top + 1} width="1" height="3" fill={ribbon[1]} />
-
-          <rect x={mid - 6} y={top - 4} width="5" height="5" fill="#22110c" />
-          <rect x={mid + 1} y={top - 4} width="5" height="5" fill="#22110c" />
-          <rect x={mid - 5} y={top - 3} width="3" height="3" fill={ribbon[0]} />
-          <rect x={mid + 2} y={top - 3} width="3" height="3" fill={ribbon[0]} />
-          <rect x={mid - 4} y={top - 2} width="1" height="1" fill={ribbon[1]} />
-          <rect x={mid + 3} y={top - 2} width="1" height="1" fill={ribbon[1]} />
-          <rect x={mid - 2} y={top - 3} width="4" height="4" fill="#22110c" />
-          <rect x={mid - 1} y={top - 2} width="2" height="2" fill={ribbon[0]} />
-        </g>
+    <div className={`day18__letterpage day18__letterpage--${stage}`}>
+      <div className="day18__envelope">
+        <div className="day18__envback" />
+        <article className="day18__paper" aria-hidden={stage === 'sealed'}>
+          <p>dear hugo,</p>
+          <p>
+            today is a <strong>STEF DAY</strong>.
+          </p>
+          <p>I have no idea what exercises are in store for us.</p>
+          <p>let god bless us please,</p>
+          <p className="day18__signoff">
+            sincerely,
+            <br />
+            <span className="day18__santa">santa</span>
+          </p>
+        </article>
+        <div className="day18__envfront" />
+        <div className="day18__flap" />
+        <button
+          type="button"
+          className="day18__seal"
+          onClick={() => {
+            sound.start()
+            setStage('open')
+          }}
+          disabled={stage !== 'sealed'}
+          aria-label="Open the letter"
+        >
+          S
+        </button>
+        {stage === 'sealed' && <p className="day18__to">To: Hugo. URGENT. From: the North Pole</p>}
+      </div>
+      {stage === 'sealed' && <p className="day18__hint">tap the seal</p>}
+      {stage !== 'sealed' && (
+        <button
+          ref={foldRef}
+          type="button"
+          className="day18__fold"
+          onClick={() => setStage('leaving')}
+          disabled={stage === 'leaving'}
+        >
+          Amen. Fold it back up
+        </button>
       )}
-    </svg>
+    </div>
   )
+}
+
+// ── Little bits of the room ─────────────────────────────────────────
+
+const SNOW = Array.from({ length: 26 }, (_, i) => ({
+  left: (i * 37) % 100,
+  delay: -((i * 1.7) % 9),
+  dur: 6 + ((i * 13) % 5),
+  size: 2 + (i % 3),
+}))
+
+function Window() {
+  return (
+    <div className="day18__window">
+      <div className="day18__sky">
+        <div className="day18__moon" />
+        {SNOW.map((f, i) => (
+          <span
+            key={i}
+            className="day18__flake"
+            style={{
+              left: `${f.left}%`,
+              width: f.size,
+              height: f.size,
+              animationDelay: `${f.delay}s`,
+              animationDuration: `${f.dur}s`,
+            }}
+          />
+        ))}
+        <div className="day18__drift" />
+        {/* Santa, praying, every so often. */}
+        <svg className="day18__peeker" viewBox="0 0 20 20" shapeRendering="crispEdges" aria-hidden="true">
+          <rect x="4" y="1" width="10" height="4" fill="#c8332e" />
+          <rect x="13" y="0" width="3" height="3" fill="#c8332e" />
+          <rect x="15" y="0" width="3" height="3" fill="#fff" />
+          <rect x="3" y="5" width="12" height="2" fill="#fff" />
+          <rect x="5" y="7" width="8" height="4" fill="#f1c19a" />
+          <rect x="6" y="8" width="1" height="1" fill="#22110c" />
+          <rect x="11" y="8" width="1" height="1" fill="#22110c" />
+          <rect x="5" y="9" width="1" height="1" fill="#f08a7c" />
+          <rect x="12" y="9" width="1" height="1" fill="#f08a7c" />
+          <rect x="4" y="11" width="10" height="7" fill="#fff" />
+          <rect x="5" y="18" width="8" height="2" fill="#fff" />
+          <rect x="8" y="11" width="2" height="1" fill="#9b5a3c" />
+          {/* hands together */}
+          <rect x="8" y="13" width="2" height="5" fill="#f1c19a" />
+          <rect x="7" y="16" width="4" height="4" fill="#c8332e" />
+        </svg>
+      </div>
+      <div className="day18__sill" />
+    </div>
+  )
+}
+
+function Fireplace() {
+  return (
+    <div className="day18__fireplace">
+      <div className="day18__mantel" />
+      <div className="day18__hearth">
+        <div className="day18__flames">
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className="day18__logs" />
+      </div>
+      <div className="day18__stockings">
+        <span className="day18__stocking">HUGO</span>
+        <span className="day18__stocking day18__stocking--green">GABRIEL</span>
+        <span className="day18__stocking day18__stocking--stef">STEF</span>
+      </div>
+    </div>
+  )
+}
+
+// A framed oil painting of two bare feet. Nobody knows who hung it.
+function FeetPicture() {
+  const foot = (x, flip) => (
+    <g transform={flip ? `translate(${x + 14} 0) scale(-1 1)` : `translate(${x} 0)`}>
+      <rect x="2" y="8" width="9" height="14" fill="#f1c19a" />
+      <rect x="1" y="11" width="11" height="9" fill="#f1c19a" />
+      <rect x="3" y="21" width="8" height="3" fill="#f1c19a" />
+      <rect x="10" y="12" width="2" height="7" fill="#d79a74" />
+      {/* toes, biggest first */}
+      <rect x="1" y="4" width="4" height="4" fill="#f1c19a" />
+      <rect x="5" y="4" width="2" height="3" fill="#f1c19a" />
+      <rect x="7" y="5" width="2" height="3" fill="#f1c19a" />
+      <rect x="9" y="6" width="2" height="2" fill="#f1c19a" />
+      <rect x="11" y="7" width="1" height="2" fill="#f1c19a" />
+      <rect x="1" y="4" width="4" height="1" fill="#f7d6b8" />
+      <rect x="2" y="5" width="2" height="1" fill="#e98f9a" />
+    </g>
+  )
+  return (
+    <figure className="day18__feet" aria-hidden="true">
+      <svg viewBox="0 0 34 28" shapeRendering="crispEdges">
+        <rect width="34" height="28" fill="#5d7b8f" />
+        <rect y="20" width="34" height="8" fill="#7d9a5a" />
+        {foot(3, false)}
+        {foot(17, true)}
+      </svg>
+      <figcaption>“Feet” (1887)</figcaption>
+    </figure>
+  )
+}
+
+function Clock() {
+  return (
+    <div className="day18__clock" aria-hidden="true">
+      <span className="day18__hand day18__hand--hour" />
+      <span className="day18__hand day18__hand--min" />
+      <span className="day18__clocktext">STEF O’CLOCK</span>
+    </div>
+  )
+}
+
+function Radio({ playing, onToggle }) {
+  return (
+    <div className="day18__sidetable">
+      <button
+        type="button"
+        className={`day18__radio${playing ? ' day18__radio--on' : ''}`}
+        onClick={onToggle}
+        aria-label={playing ? 'Turn the music off' : 'Turn the music on'}
+        aria-pressed={playing}
+      >
+        <span className="day18__grille" />
+        <span className="day18__dial" />
+        <span className="day18__radiolabel">{playing ? 'ON' : 'OFF'}</span>
+        {playing && (
+          <span className="day18__notes" aria-hidden="true">
+            <i>♪</i>
+            <i>♫</i>
+            <i>♪</i>
+          </span>
+        )}
+      </button>
+      <div className="day18__tabletop" />
+      <div className="day18__tableleg" />
+    </div>
+  )
+}
+
+// Where each present sits on the stage: two rows fanning out from the
+// tree, the back row tucked under the branches.
+function layout(count) {
+  const size = count <= 6 ? 100 : count <= 10 ? 84 : count <= 16 ? 66 : 52
+  const spots = []
+  const row = (n, y, spread) => {
+    for (let i = 0; i < n; i++) {
+      const t = n === 1 ? 0.5 : i / (n - 1)
+      // A little up and down, so they don't look lined up for inspection.
+      spots.push({ x: 500 + (t - 0.5) * spread, y: y + ((i * 5) % 3) * 6 - 6 })
+    }
+  }
+  if (count <= 7) {
+    row(count, 608, Math.min(660, (count - 1) * (size + 26)))
+  } else {
+    const front = Math.ceil(count / 2)
+    const back = count - front
+    row(back, 560, Math.min(600, (back - 1) * (size + 18)))
+    row(front, 626, Math.min(740, (front - 1) * (size + 22)))
+  }
+  // Back row first in the DOM, so the front row draws over it.
+  return { size, spots }
 }
 
 // ── The card inside a present ───────────────────────────────────────
 
-function Card({ number, challenge, onClose }) {
+function Card({ number, challenge, mood, onClose }) {
   const dialogRef = useRef(null)
   const headingRef = useRef(null)
   const pressedOutside = useRef(false)
 
-  // A modal <dialog> keeps the keyboard inside it, closes on Escape and
-  // hands focus back to the present afterwards.
   useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog.open) dialog.showModal()
@@ -331,68 +316,104 @@ function Card({ number, challenge, onClose }) {
       className="day18__card"
       aria-labelledby="day18-card-title"
       onClose={onClose}
-      onPointerDown={(event) => {
-        pressedOutside.current = event.target === dialogRef.current
+      onPointerDown={(e) => {
+        pressedOutside.current = e.target === dialogRef.current
       }}
-      onClick={(event) => {
-        // Only a press that began and ended outside the card closes it.
-        if (pressedOutside.current && event.target === dialogRef.current) close()
+      onClick={(e) => {
+        if (pressedOutside.current && e.target === dialogRef.current) close()
       }}
     >
       <div className="day18__cardinner">
-        {challenge.title && <p className="day18__cardnumber">Present {number}</p>}
+        <p className="day18__cardnumber">
+          Present {number} · from Stef
+        </p>
+        <p className="day18__mood">{mood}</p>
         <h2 id="day18-card-title" ref={headingRef} className="day18__cardtitle" tabIndex={-1}>
           {challenge.title || `Present ${number}`}
         </h2>
         {challenge.text && <p className="day18__cardtext">{challenge.text}</p>}
         <button type="button" className="day18__close" onClick={close}>
-          Close
+          Survived it
         </button>
       </div>
     </dialog>
   )
 }
 
-// ── The page ────────────────────────────────────────────────────────
+// ── The room ────────────────────────────────────────────────────────
 
-export default function Day18({ secret }) {
-  useFadeIn()
+function useStageScale(ref) {
+  useEffect(() => {
+    const fit = () => {
+      // On a narrow screen, crop the edges of the room (fireplace and
+      // radio) so the presents stay big enough to tap.
+      const w = window.innerWidth < 760 ? 760 : STAGE_W
+      const s = Math.min(window.innerWidth / w, window.innerHeight / STAGE_H)
+      ref.current?.style.setProperty('--day18-scale', String(s))
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [ref])
+}
+
+function Room({ challenges, onReread, playing, onToggleMusic }) {
+  const stageRef = useRef(null)
   const [openIndex, setOpenIndex] = useState(null)
   const [opened, setOpened] = useState(() => new Set())
+  useStageScale(stageRef)
 
-  const challenges = readChallenges(secret?.data)
-  const title = asText(secret?.title)
-  const intro = asText(secret?.instructions)
-  const current = openIndex === null ? null : challenges[openIndex]
-
-  // More presents, smaller presents.
-  const size = challenges.length <= 6 ? 'big' : challenges.length <= 14 ? 'mid' : 'small'
+  const { size, spots } = layout(challenges.length)
+  const allDone = challenges.length > 0 && opened.size === challenges.length
 
   function open(index) {
+    sound.jingle()
     setOpenIndex(index)
     setOpened((before) => new Set(before).add(index))
   }
 
   return (
-    <div className="day18">
-      <div className="day18__wall">
-        <h1 className={title ? 'day18__title' : 'day18__hidden'}>
-          {title || 'Presents under the Christmas tree'}
-        </h1>
-        {intro && <p className="day18__intro">{intro}</p>}
-        <Tree />
-      </div>
+    <div className="day18__room">
+      <div className="day18__stage" ref={stageRef}>
+        <div className="day18__wall" />
+        <div className="day18__floorboards" />
+        <div className="day18__glow" />
+        <Window />
+        <div className="day18__stitch" aria-hidden="true">
+          <span>LIVE</span>
+          <span>LAUGH</span>
+          <span>LUNGE</span>
+        </div>
+        <Clock />
+        <div className="day18__poster" aria-hidden="true">
+          <span className="day18__sparkle">✦</span>
+          <span>LIVE</span>
+          <span>LAUGH</span>
+          <span className="day18__yaoi">YAOI</span>
+          <span className="day18__hearts">♥ ♥ ♥</span>
+        </div>
+        <FeetPicture />
+        <Fireplace />
+        <button type="button" className="day18__envmini" onClick={onReread} aria-label="Read Santa’s letter again" />
+        <Radio playing={playing} onToggle={onToggleMusic} />
+        <div className="day18__rug" />
+        <div className={`day18__treewrap${allDone ? ' day18__treewrap--done' : ''}`}>
+          <Tree />
+        </div>
 
-      <div className="day18__floor">
-        {challenges.length > 0 ? (
-          <ul className={`day18__presents day18__presents--${size}`}>
+        {challenges.length === 0 ? (
+          <p className="day18__empty">Santa has not delivered yet. Check back soon.</p>
+        ) : (
+          <ul className="day18__presents" style={{ '--day18-present': `${size}px` }}>
             {challenges.map((_, index) => {
               const isOpened = opened.has(index)
+              const { x, y } = spots[index]
               return (
-                <li key={index}>
+                <li key={index} style={{ left: x - size / 2, top: y - size, width: size, height: size }}>
                   <button
                     type="button"
-                    className="day18__present"
+                    className={`day18__present${isOpened ? ' day18__present--opened' : ''}`}
+                    style={{ animationDelay: `${-(index * 0.37) % 3}s` }}
                     aria-haspopup="dialog"
                     aria-label={`Present ${index + 1}${isOpened ? ', opened' : ''}`}
                     onClick={() => open(index)}
@@ -404,13 +425,58 @@ export default function Day18({ secret }) {
               )
             })}
           </ul>
-        ) : (
-          <p className="day18__empty">No presents under the tree yet</p>
+        )}
+
+        {challenges.length > 0 && (
+          <p className="day18__count" aria-live="polite">
+            {allDone ? 'All opened. Santa is proud. Santa is also scared.' : `${opened.size} / ${challenges.length} opened`}
+          </p>
         )}
       </div>
 
-      {current && (
-        <Card number={openIndex + 1} challenge={current} onClose={() => setOpenIndex(null)} />
+      {openIndex !== null && (
+        <Card
+          number={openIndex + 1}
+          challenge={challenges[openIndex]}
+          mood={MOODS[(openIndex * 7 + 3) % MOODS.length]}
+          onClose={() => setOpenIndex(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+// ── The page ────────────────────────────────────────────────────────
+
+export default function Day18({ secret }) {
+  useFadeIn()
+  const [scene, setScene] = useState('letter')
+  const [playing, setPlaying] = useState(true)
+
+  useEffect(() => () => sound.stop(), [])
+
+  let challenges = readChallenges(secret?.data)
+  if (challenges.length === 0) challenges = STEF_CHALLENGES
+  const title = asText(secret?.title)
+
+  function toggleMusic() {
+    sound.start()
+    sound.setMuted(playing)
+    setPlaying(!playing)
+  }
+
+  return (
+    <div className="day18">
+      <h1 className="day18__hidden">{title || 'Stef day: presents under the Christmas tree'}</h1>
+      {scene === 'letter' ? (
+        <Letter onDone={() => setScene('room')} />
+      ) : (
+        <Room
+          challenges={challenges}
+          onReread={() => setScene('letter')}
+          playing={playing}
+          onToggleMusic={toggleMusic}
+        />
       )}
     </div>
   )
