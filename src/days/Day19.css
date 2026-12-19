@@ -1,0 +1,131 @@
+/* 19 December — REST DAY */
+.day19 {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  background: radial-gradient(70% 55% at 50% 62%, #3a1e0c 0%, #1a0e08 55%, #0b0605 100%);
+  color: #f6e8d4;
+  font-family: Georgia, 'Times New Roman', serif;
+  display: grid;
+  place-items: center;
+  padding: 60px 16px 40px;
+  box-sizing: border-box;
+}
+.day19__flake {
+  position: absolute;
+  top: -10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  animation: day19-fall linear infinite;
+}
+@keyframes day19-fall {
+  to { transform: translate(30px, 110vh); }
+}
+.day19__inner {
+  position: relative;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.day19__kicker {
+  margin: 0;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  opacity: 0.6;
+}
+.day19__title {
+  margin: 6px 0 4px;
+  font-size: clamp(3rem, 13vw, 6.5rem);
+  font-weight: 400;
+  letter-spacing: 6px;
+  color: #ffd9a0;
+  text-shadow: 0 0 40px rgba(255, 150, 60, 0.45);
+}
+.day19__line {
+  margin: 0 0 28px;
+  font-style: italic;
+  font-size: 1.15rem;
+  opacity: 0.85;
+}
+
+.day19__fire {
+  position: relative;
+  width: 140px;
+  height: 150px;
+  margin-bottom: 26px;
+}
+.day19__glow {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 320px;
+  height: 220px;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(255, 140, 40, 0.35), transparent);
+  animation: day19-breathe 2.4s ease-in-out infinite alternate;
+}
+.day19__flame {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+  transform-origin: 50% 100%;
+  filter: blur(1px);
+  animation: day19-flicker 0.9s ease-in-out infinite alternate;
+}
+.day19__flame--a {
+  width: 80px;
+  height: 110px;
+  margin-left: -40px;
+  background: radial-gradient(circle at 50% 75%, #ffb23a, #ff5a1a 60%, transparent 72%);
+}
+.day19__flame--b {
+  width: 54px;
+  height: 80px;
+  margin-left: -27px;
+  background: radial-gradient(circle at 50% 75%, #ffe27a, #ffa030 60%, transparent 72%);
+  animation-duration: 0.7s;
+  animation-delay: -0.3s;
+}
+.day19__flame--c {
+  width: 26px;
+  height: 44px;
+  margin-left: -13px;
+  background: radial-gradient(circle at 50% 75%, #fffbe0, #ffd860 60%, transparent 72%);
+  animation-duration: 0.5s;
+}
+@keyframes day19-flicker {
+  0% { transform: scale(1, 1) rotate(-2deg); }
+  50% { transform: scale(0.94, 1.06) rotate(2deg); }
+  100% { transform: scale(1.04, 0.95) rotate(-1deg); }
+}
+@keyframes day19-breathe {
+  to { opacity: 0.7; }
+}
+.day19__logs {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  width: 130px;
+  height: 22px;
+  transform: translateX(-50%);
+  background:
+    linear-gradient(8deg, transparent 40%, #5a3418 41% 70%, transparent 71%),
+    linear-gradient(-8deg, transparent 40%, #4a2a12 41% 70%, transparent 71%);
+}
+
+.day19__list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 18px;
+  font-size: 1.2rem;
+  line-height: 1.8;
+}
+.day19__small {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.55;
+  font-style: italic;
+}
